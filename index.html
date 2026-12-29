@@ -324,6 +324,14 @@ html, body {
           <option value="flat">أرض مسطحة</option>
         </select>
       </label>
+      <label>الشجر
+        <select id="su-trees">
+          <option value="none">من غير شجر</option>
+          <option value="simple">شجر بسيط (قليل وصغير)</option>
+          <option value="medium">شجر متوسط</option>
+          <option value="large">شجر كبير وكثيف</option>
+        </select>
+      </label>
       <label>حجم العالم
         <select id="su-size">
           <option value="512">صغير (512 × 512)</option>
@@ -550,10 +558,23 @@ function caveAt(lat, lx, y, lz) {
 }
 
 /* ---- الشجر: نوعه حسب البيئة ---- */
+// خيار الشجر من شاشة إنشاء العالم: من غير شجر / بسيط / متوسط / كبير
+// cell = المسافة بين الشجر، dens = كثافة (أقل من 1 = شجر أقل)، trunk = طول الجذع
+const TREE_MODES = {
+  none:   { cell: 5, dens: 0,    trunkMin: 4, trunkMax: 5, wide: 0 },
+  simple: { cell: 8, dens: 0.55, trunkMin: 4, trunkMax: 5, wide: 0 },
+  medium: { cell: 5, dens: 1.00, trunkMin: 4, trunkMax: 6, wide: 0 },
+  large:  { cell: 4, dens: 1.35, trunkMin: 6, trunkMax: 9, wide: 1 }
+};
+function treeMode() { return TREE_MODES[SETTINGS.trees] || TREE_MODES.medium; }
+
 function treeAt(x, z) {
-  const cellX = Math.floor(x / 5), cellZ = Math.floor(z / 5);
-  const ox = cellX * 5 + Math.floor(hash2(cellX * 31 + 7, cellZ * 17 + 3) * 5);
-  const oz = cellZ * 5 + Math.floor(hash2(cellX * 13 + 5, cellZ * 41 + 9) * 5);
+  const tm = treeMode();
+  if (!tm || tm.dens <= 0) return null;              // من غير شجر خالص
+  const cell = tm.cell;
+  const cellX = Math.floor(x / cell), cellZ = Math.floor(z / cell);
+  const ox = cellX * cell + Math.floor(hash2(cellX * 31 + 7, cellZ * 17 + 3) * cell);
+  const oz = cellZ * cell + Math.floor(hash2(cellX * 13 + 5, cellZ * 41 + 9) * cell);
   if (x !== ox || z !== oz) return null;
 
   const h = terrainHeight(x, z);
@@ -561,22 +582,25 @@ function treeAt(x, z) {
 
   const biome = biomeAt(x, z);
   const r = hash2(cellX * 91 + 1, cellZ * 57 + 2);
+  const trunkOf = function () {
+    return tm.trunkMin + Math.floor(hash2(x, z) * (tm.trunkMax - tm.trunkMin + 1));
+  };
 
   if (biome === BIOME_MOUNTAIN) return null;
   if (biome === BIOME_DESERT) {
-    if (r > 0.30) return null;
+    if (r > 0.30 * tm.dens) return null;
     return { kind: 'cactus', trunk: 2 + Math.floor(hash2(x, z) * 2) };
   }
   if (biome === BIOME_SNOW) {
-    if (r > 0.55) return null;
-    return { kind: 'spruce', trunk: 5 + Math.floor(hash2(x, z) * 3) };
+    if (r > 0.55 * tm.dens) return null;
+    return { kind: 'spruce', trunk: trunkOf() + 1 };
   }
   if (biome === BIOME_FOREST) {
-    if (r > 0.90) return null;
-    return { kind: r < 0.5 ? 'oak' : 'birch', trunk: 4 + Math.floor(hash2(x, z) * 3) };
+    if (r > 0.90 * tm.dens) return null;
+    return { kind: r < 0.5 ? 'oak' : 'birch', trunk: trunkOf() };
   }
-  if (r > 0.35) return null;
-  return { kind: 'oak', trunk: 4 + Math.floor(hash2(x, z) * 2) };
+  if (r > 0.35 * tm.dens) return null;
+  return { kind: 'oak', trunk: trunkOf() };
 }
 
 /* ---- توليد بيانات جزء كامل ---- */
@@ -898,12 +922,14 @@ function generateChunkData(cx, cz) {
           }
         }
       } else {
-        for (let dy = -2; dy <= 1; dy++) {
+        const wide = (TREE_MODES[SETTINGS.trees] || TREE_MODES.medium).wide;
+        for (let dy = -2 - wide; dy <= 1; dy++) {
           for (let dx = -2; dx <= 2; dx++) {
             for (let dz = -2; dz <= 2; dz++) {
               const d = Math.hypot(dx, dz);
               if (d > 2.2) continue;
               if (dy === 1 && d > 1.2) continue;
+              if (dy === -2 - wide && d > 1.4) continue;
               if (getLocal(data, lx + dx, topY + dy, lz + dz) === AIR) {
                 putLocal(data, lx + dx, topY + dy, lz + dz, leafBlock);
               }
@@ -982,6 +1008,7 @@ const DEFAULT_SETTINGS = {
   setupDone: false,
   worldName: 'عالمي',
   worldType: 'plains',        // plains / mountains / islands / flat
+  trees: 'medium',            // none / simple / medium / large
   worldSize: 1024,
   seed: 'origin',
   mode: 'creative',           // creative / survival
@@ -4901,6 +4928,7 @@ function worldMeta() {
     ts: Date.now(),
     worldType: SETTINGS.worldType,
     worldSize: SETTINGS.worldSize,
+    trees: SETTINGS.trees,
     seed: SETTINGS.seed,
     mode: SETTINGS.mode,
     dayLength: SETTINGS.dayLength
@@ -4990,10 +5018,13 @@ function playSlot(id) {
   for (let i = 0; i < list.length; i++) if (list[i].id === id) slot = list[i];
   if (!slot) return;
   setCurrentId(id);
-  const needReload = slot.worldType !== SETTINGS.worldType || slot.worldSize !== SETTINGS.worldSize || slot.seed !== SETTINGS.seed;
+  const slotTrees = slot.trees || 'medium';
+  const needReload = slot.worldType !== SETTINGS.worldType || slot.worldSize !== SETTINGS.worldSize ||
+    slot.seed !== SETTINGS.seed || slotTrees !== (SETTINGS.trees || 'medium');
   SETTINGS.worldType = slot.worldType || SETTINGS.worldType;
   SETTINGS.worldSize = slot.worldSize || SETTINGS.worldSize;
   SETTINGS.seed = slot.seed || SETTINGS.seed;
+  SETTINGS.trees = slotTrees;
   SETTINGS.mode = slot.mode || SETTINGS.mode;
   SETTINGS.worldName = slot.name || SETTINGS.worldName;
   SETTINGS.setupDone = true;
@@ -5171,6 +5202,7 @@ function openSetup() {
   document.getElementById('su-name').value = SETTINGS.worldName;
   document.getElementById('su-type').value = SETTINGS.worldType;
   document.getElementById('su-size').value = String(SETTINGS.worldSize);
+  document.getElementById('su-trees').value = SETTINGS.trees || 'medium';
   document.getElementById('su-mode').value = SETTINGS.mode;
   document.getElementById('su-mobs').value = SETTINGS.mobs ? '1' : '0';
   document.getElementById('su-diff').value = SETTINGS.difficulty;
@@ -5181,10 +5213,11 @@ function openSetup() {
 }
 
 function applySetup() {
-  const old = { type: SETTINGS.worldType, size: SETTINGS.worldSize, seed: SETTINGS.seed };
+  const old = { type: SETTINGS.worldType, size: SETTINGS.worldSize, seed: SETTINGS.seed, trees: SETTINGS.trees };
   SETTINGS.worldName = document.getElementById('su-name').value || 'عالمي';
   SETTINGS.worldType = document.getElementById('su-type').value;
   SETTINGS.worldSize = parseInt(document.getElementById('su-size').value, 10) || 1024;
+  SETTINGS.trees = document.getElementById('su-trees').value || 'medium';
   SETTINGS.mode = document.getElementById('su-mode').value;
   SETTINGS.mobs = document.getElementById('su-mobs').value === '1';
   SETTINGS.difficulty = document.getElementById('su-diff').value;
@@ -5192,7 +5225,8 @@ function applySetup() {
   SETTINGS.seed = document.getElementById('su-seed').value || 'origin';
   SETTINGS.setupDone = true;
   saveSettings();
-  const changed = old.type !== SETTINGS.worldType || old.size !== SETTINGS.worldSize || old.seed !== SETTINGS.seed;
+  const changed = old.type !== SETTINGS.worldType || old.size !== SETTINGS.worldSize ||
+    old.seed !== SETTINGS.seed || old.trees !== SETTINGS.trees;
   if (changed) location.reload();          // عالم جديد بالظبط من الأول
   document.getElementById('setup').classList.add('hidden');
   overlay.classList.remove('hidden');
