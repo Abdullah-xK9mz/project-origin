@@ -1040,7 +1040,9 @@ const GRASS = 1, DIRT = 2, STONE = 3, SAND = 4, SANDSTONE = 5, GRAVEL = 6, CLAY 
       WOOL_YELLOW = 36, WOOL_BLACK = 37, WOOL_ORANGE = 38,
       CACTUS = 39, TALL_GRASS = 40, FLOWER_RED = 41, FLOWER_YELLOW = 42,
       TORCH = 43, FURNACE = 44, CHEST = 45,
-      FARMLAND = 46, WHEAT0 = 47, WHEAT1 = 48, WHEAT2 = 49;
+      FARMLAND = 46, WHEAT0 = 47, WHEAT1 = 48, WHEAT2 = 49,
+      HAY = 50, IRON_BLOCK = 51, GOLD_BLOCK = 52, DIAMOND_BLOCK = 53,
+      LAMP = 54, MOSSY_STONE = 55, BOOKSHELF = 56, PATH = 57;
 
 // أدوات وأغراض مش بلوكات (بتبدأ من 100 عشان منتعارضش مع أرقام البلوكات)
 const ITEM_STICK = 100, ITEM_COAL = 101, ITEM_IRON = 102, ITEM_GOLD = 103, ITEM_DIAMOND = 104,
@@ -1068,7 +1070,9 @@ const T = {
   CACTUS_SIDE: 44, CACTUS_TOP: 45, TALL_GRASS: 46, FLOWER_RED: 47, FLOWER_YELLOW: 48,
   TORCH: 49, FURNACE_SIDE: 50, FURNACE_TOP: 51, FURNACE_FRONT: 52,
   CHEST_SIDE: 53, CHEST_TOP: 54,
-  FARMLAND_TOP: 55, FARMLAND_SIDE: 56, WHEAT0: 57, WHEAT1: 58, WHEAT2: 59
+  FARMLAND_TOP: 55, FARMLAND_SIDE: 56, WHEAT0: 57, WHEAT1: 58, WHEAT2: 59,
+  HAY_TOP: 60, HAY_SIDE: 61, IRON_BLOCK: 62, GOLD_BLOCK: 63, DIAMOND_BLOCK: 64,
+  LAMP: 65, MOSSY_STONE: 66, BOOKSHELF: 67, PATH_TOP: 68
 };
 
 // الأغراض اللي مش بلوكات: اسمها + قد إيه بيتكدّس + بيانات الأداة لو هي أداة
@@ -1153,7 +1157,15 @@ const BLOCK_DEFS = {
   [FARMLAND]:     { name: 'أرض زرع',       top: T.FARMLAND_TOP, side: T.FARMLAND_SIDE, bottom: T.DIRT, pass: PASS_SOLID },
   [WHEAT0]:       { name: 'قمح صغير',      top: T.WHEAT0, side: T.WHEAT0, bottom: T.WHEAT0, pass: PASS_SOLID, plant: true, nonSolid: true },
   [WHEAT1]:       { name: 'قمح',           top: T.WHEAT1, side: T.WHEAT1, bottom: T.WHEAT1, pass: PASS_SOLID, plant: true, nonSolid: true },
-  [WHEAT2]:       { name: 'قمح ناضج',      top: T.WHEAT2, side: T.WHEAT2, bottom: T.WHEAT2, pass: PASS_SOLID, plant: true, nonSolid: true }
+  [WHEAT2]:       { name: 'قمح ناضج',      top: T.WHEAT2, side: T.WHEAT2, bottom: T.WHEAT2, pass: PASS_SOLID, plant: true, nonSolid: true },
+  [HAY]:          { name: 'بالة قش',       top: T.HAY_TOP, side: T.HAY_SIDE, bottom: T.HAY_TOP, pass: PASS_SOLID },
+  [IRON_BLOCK]:   { name: 'بلوك حديد',     top: T.IRON_BLOCK, side: T.IRON_BLOCK, bottom: T.IRON_BLOCK, pass: PASS_SOLID },
+  [GOLD_BLOCK]:   { name: 'بلوك دهب',      top: T.GOLD_BLOCK, side: T.GOLD_BLOCK, bottom: T.GOLD_BLOCK, pass: PASS_SOLID },
+  [DIAMOND_BLOCK]:{ name: 'بلوك ألماظ',    top: T.DIAMOND_BLOCK, side: T.DIAMOND_BLOCK, bottom: T.DIAMOND_BLOCK, pass: PASS_SOLID },
+  [LAMP]:         { name: 'لمبة',          top: T.LAMP, side: T.LAMP, bottom: T.LAMP, pass: PASS_SOLID, light: 15 },
+  [MOSSY_STONE]:  { name: 'حجر طحلبي',     top: T.MOSSY_STONE, side: T.MOSSY_STONE, bottom: T.MOSSY_STONE, pass: PASS_SOLID },
+  [BOOKSHELF]:    { name: 'مكتبة',         top: T.OAK_PLANKS, side: T.BOOKSHELF, bottom: T.OAK_PLANKS, pass: PASS_SOLID },
+  [PATH]:         { name: 'طريق ترابي',    top: T.PATH_TOP, side: T.DIRT, bottom: T.DIRT, pass: PASS_SOLID }
 };
 
 // البلوكات اللي في الشريط السفلي أول ما اللعبة تبدأ (9 خانات)
@@ -1196,7 +1208,7 @@ function shadeColor(base, factor) {
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 
-const ATLAS_COLS = 8, ATLAS_ROWS = 8, TILE_PX = 16;
+const ATLAS_COLS = 8, ATLAS_ROWS = 16, TILE_PX = 16;
 
 // نرسم أتلس 8×8 (128×128 بكسل)، كل خانة 16×16 هي تكسشر بلوك، كله بالكود
 function makeAtlas() {
@@ -1477,6 +1489,50 @@ function makeAtlas() {
   wheatTile(T.WHEAT0, 4, 0x8fc04a, false);
   wheatTile(T.WHEAT1, 9, 0xd8c860, false);
   wheatTile(T.WHEAT2, 13, 0xe8c840, true);
+
+  // بالة قش: أصفر مخطط
+  const hayTop = noise(T.HAY_TOP, 0xd8b545, 0.18);
+  for (let y = 0; y < 16; y += 4) for (let x = 0; x < 16; x++) dot(hayTop, x, y, 0xa8871f);
+  const haySide = noise(T.HAY_SIDE, 0xd0a83c, 0.2);
+  for (let x = 0; x < 16; x += 3) for (let y = 0; y < 16; y++) dot(haySide, x, y, 0xa8871f);
+  for (let x = 0; x < 16; x++) { dot(haySide, x, 3, 0x8a6b16); dot(haySide, x, 12, 0x8a6b16); }
+
+  // معادن: حديد، دهب، ألماظ
+  function metalTile(tile, base, hi) {
+    const o = noise(tile, base, 0.1);
+    for (let i = 0; i < 16; i++) { dot(o, i, 0, shadeColor(base, 0.7)); dot(o, 0, i, shadeColor(base, 0.7)); dot(o, i, 15, shadeColor(base, 1.2)); dot(o, 15, i, shadeColor(base, 1.2)); }
+    for (let i = 0; i < 10; i++) dot(o, 2 + Math.floor(rnd() * 12), 2 + Math.floor(rnd() * 12), shadeColor(hi, 1));
+    return o;
+  }
+  metalTile(T.IRON_BLOCK, 0xd8d8d8, 0xffffff);
+  metalTile(T.GOLD_BLOCK, 0xf2cc3a, 0xfff0a0);
+  metalTile(T.DIAMOND_BLOCK, 0x5fd8d0, 0xd0fff8);
+
+  // لمبة: إطار غامق وجوّه نور
+  const lampO = noise(T.LAMP, 0xfff0b0, 0.08);
+  for (let i = 0; i < 16; i++) { dot(lampO, i, 0, 0x8a7a4a); dot(lampO, i, 15, 0x8a7a4a); dot(lampO, 0, i, 0x8a7a4a); dot(lampO, 15, i, 0x8a7a4a); }
+  for (let y = 5; y < 11; y++) for (let x = 5; x < 11; x++) dot(lampO, x, y, 0xfffbe0);
+
+  // حجر طحلبي: حجر + بقع خضرا
+  const mossO = noise(T.MOSSY_STONE, 0x8b8b91, 0.22);
+  for (let i = 0; i < 60; i++) dot(mossO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x5f8f3a, 0.9 + rnd() * 0.4));
+
+  // مكتبة: أرفف وكتب ملوّنة
+  const shelfO = noise(T.BOOKSHELF, 0x8a5a2b, 0.12);
+  const bookCols = [0xb23b3b, 0x3b6fb2, 0x3bb26b, 0xb2a13b, 0x8a3bb2];
+  for (let shelf = 0; shelf < 2; shelf++) {
+    const y0 = shelf * 8;
+    for (let x = 0; x < 16; x++) { dot(shelfO, x, y0 + 7, 0x5e3a17); }
+    for (let x = 1; x < 15; x += 3) {
+      const c = bookCols[Math.floor(rnd() * bookCols.length)];
+      for (let y = 1; y < 7; y++) dot(shelfO, x, y0 + y, shadeColor(c, 0.85 + rnd() * 0.3));
+    }
+  }
+
+  // طريق ترابي: تراب مضغوط أفتح
+  const pathO = noise(T.PATH_TOP, 0x9c7a4a, 0.14);
+  for (let i = 0; i < 24; i++) dot(pathO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), 0x7d5f36);
+
 
   // فرن: حجر رمادي + فتحة نار قدام
   noise(T.FURNACE_SIDE, 0x7c7c84, 0.16);
@@ -2410,6 +2466,9 @@ function updatePlayer(dt) {
 
   // لو وقع تحت العالم (مش المفروض يحصل) نرجّعه فوق
   if (player.pos.y < -8) respawn();
+
+  // اللاعب مش بيدخل جوه الحيوانات
+  pushPlayerOutOfMobs();
 
   // نحدّث الكاميرا
   camera.position.set(player.pos.x, player.pos.y + player.height - EYE_OFFSET, player.pos.z);
@@ -3692,6 +3751,14 @@ recipe(BRICKS, 1, [[CLAY, 4]]);
 recipe(STONE_BRICKS, 4, [[STONE, 4]]);
 recipe(GLASS, 1, [[SAND, 1]]);
 recipe(ITEM_BREAD, 1, [[ITEM_WHEAT, 3]]);
+recipe(HAY, 1, [[ITEM_WHEAT, 9]]);
+recipe(IRON_BLOCK, 1, [[ITEM_IRON, 9]]);
+recipe(GOLD_BLOCK, 1, [[ITEM_GOLD, 9]]);
+recipe(DIAMOND_BLOCK, 1, [[ITEM_DIAMOND, 9]]);
+recipe(LAMP, 1, [[GLASS, 4], [TORCH, 1]]);
+recipe(MOSSY_STONE, 1, [[COBBLE, 1], [GRASS, 1]]);
+recipe(BOOKSHELF, 1, [[OAK_PLANKS, 6], [ITEM_STICK, 3]]);
+recipe(PATH, 1, [[DIRT, 1]]);
 
 function canCraft(r) {
   for (let i = 0; i < r.need.length; i++) {
@@ -4317,9 +4384,10 @@ function updateMobs(dt) {
 
     const feetBlock = getBlock(Math.floor(nx), Math.floor(m.pos.y + 0.1), Math.floor(nz));
     const headBlock = getBlock(Math.floor(nx), Math.floor(m.pos.y + m.h * 0.85), Math.floor(nz));
-    if (!isSolid(feetBlock) && !isSolid(headBlock)) {
+    const spotFree = mobSpotFree(m, nx, nz);      // مش بيمشي على مكان فيه حيوان تاني
+    if (!isSolid(feetBlock) && !isSolid(headBlock) && spotFree) {
       m.pos.x = nx; m.pos.z = nz;
-    } else if (m.onGround && !isSolid(getBlock(Math.floor(nx), Math.floor(m.pos.y + 1.1), Math.floor(nz))) &&
+    } else if (spotFree && m.onGround && !isSolid(getBlock(Math.floor(nx), Math.floor(m.pos.y + 1.1), Math.floor(nz))) &&
                !isSolid(getBlock(Math.floor(nx), Math.floor(m.pos.y + 1.1 + m.h * 0.85), Math.floor(nz)))) {
       m.pos.y += 1.05;         // يطلع على البلوك اللي قدامه
       m.pos.x = nx; m.pos.z = nz;
@@ -4340,6 +4408,7 @@ function updateMobs(dt) {
     const face = (t.hostile && distP < 18) ? Math.atan2(player.pos.x - m.pos.x, player.pos.z - m.pos.z) : Math.atan2(-dirX, -dirZ);
     m.mesh.rotation.y = face;
   }
+  separateMobs();
 }
 
 
@@ -5352,6 +5421,115 @@ function updateBreeding(dt) {
   }
 }
 
+
+/* ---------- 11.7) تصادم الحيوانات ببعض وباللاعب ---------- */
+
+// نص قطر الحيوان (المولود أصغر)
+function mobRadius(m) {
+  // نص قطر الحيوان: أكبر من نص عرضه شوية عشان الأجسام متدخلش في بعض بالعين
+  return m.w * (m.baby ? 0.5 : 1) * 0.62;
+}
+
+// هل المكان ده فاضي من الحيوانات التانية؟
+function mobSpotFree(m, x, z) {
+  for (let i = 0; i < mobs.length; i++) {
+    const o = mobs[i];
+    if (o === m) continue;
+    if (Math.abs(o.pos.y - m.pos.y) > Math.max(o.h, m.h) * 0.9) continue;
+    const need = (mobRadius(m) + mobRadius(o)) * 0.92;
+    if (Math.hypot(o.pos.x - x, o.pos.z - z) < need) return false;
+  }
+  // واللاعب كمان مكان مش نمشي عليه
+  if (Math.abs(player.pos.y - m.pos.y) < Math.max(m.h, player.height)) {
+    if (Math.hypot(player.pos.x - x, player.pos.z - z) < mobRadius(m) + 0.4) return false;
+  }
+  return true;
+}
+
+// نزق خفيف لو المكان الجديد فاضي (مش جوه بلوك صلب)
+function moveMobIfFree(m, dx, dz) {
+  const nx = m.pos.x + dx, nz = m.pos.z + dz;
+  const feet = getBlock(Math.floor(nx), Math.floor(m.pos.y + 0.1), Math.floor(nz));
+  const head = getBlock(Math.floor(nx), Math.floor(m.pos.y + m.h * 0.85), Math.floor(nz));
+  if (isSolid(feet) || isSolid(head)) return false;
+  m.pos.x = nx; m.pos.z = nz;
+  m.mesh.position.set(m.pos.x, m.pos.y, m.pos.z);
+  return true;
+}
+
+// مفيش اتنين في نفس المكان: كل واحد بيبعد التاني بنص الفرق
+function separateMobs() {
+  for (let pass = 0; pass < 3; pass++) separatePass();
+  // والحيوان مش بيدخل جوه اللاعب
+  for (let i = 0; i < mobs.length; i++) {
+    const m = mobs[i];
+    if (m.pos.y + m.h < player.pos.y + 0.2) continue;
+    if (m.pos.y > player.pos.y + player.height) continue;
+    let dx = m.pos.x - player.pos.x, dz = m.pos.z - player.pos.z;
+    let d = Math.hypot(dx, dz);
+    const minD = mobRadius(m) + 0.34;
+    if (d >= minD) continue;
+    if (d < 0.0001) { dx = 1; dz = 0; d = 1; }
+    moveMobIfFree(m, dx / d * (minD - d + 0.002), dz / d * (minD - d + 0.002));
+  }
+}
+
+// دورة فصل واحدة: كل اتنين متداخلين يبعدوا عن بعض
+function separatePass() {
+  for (let i = 0; i < mobs.length; i++) {
+    const a = mobs[i];
+    for (let j = i + 1; j < mobs.length; j++) {
+      const b = mobs[j];
+      // لو واحد فوق التاني بكتير (طابق مختلف) مش بنلمسهم
+      if (Math.abs(a.pos.y - b.pos.y) > Math.max(a.h, b.h) * 0.9) continue;
+      let dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+      let d = Math.hypot(dx, dz);
+      const minD = mobRadius(a) + mobRadius(b);
+      if (d >= minD) continue;
+      if (d < 0.0001) { dx = Math.random() - 0.5; dz = Math.random() - 0.5; d = Math.hypot(dx, dz) || 1; }
+      const push = (minD - d) * 0.5 + 0.002;
+      const ux = dx / d, uz = dz / d;
+      const aMoved = moveMobIfFree(a, -ux * push, -uz * push);
+      const bMoved = moveMobIfFree(b, ux * push, uz * push);
+      // لو واحد منهم واقف على حيطة، التاني ياخد المسافة كلها
+      if (aMoved && !bMoved) moveMobIfFree(a, -ux * push, -uz * push);
+      else if (bMoved && !aMoved) moveMobIfFree(b, ux * push, uz * push);
+    }
+  }
+
+  // والحيوان مش بيدخل جوه اللاعب
+  for (let i = 0; i < mobs.length; i++) {
+    const m = mobs[i];
+    if (m.pos.y + m.h < player.pos.y + 0.2) continue;
+    if (m.pos.y > player.pos.y + player.height) continue;
+    let dx = m.pos.x - player.pos.x, dz = m.pos.z - player.pos.z;
+    let d = Math.hypot(dx, dz);
+    const minD = mobRadius(m) + 0.34;
+    if (d >= minD) continue;
+    if (d < 0.0001) { dx = 1; dz = 0; d = 1; }
+    moveMobIfFree(m, dx / d * (minD - d + 0.002), dz / d * (minD - d + 0.002));
+  }
+}
+
+// واللاعب كمان مش بيمشي جوه الحيوان
+function pushPlayerOutOfMobs() {
+  for (let i = 0; i < mobs.length; i++) {
+    const m = mobs[i];
+    if (m.pos.y + m.h < player.pos.y + 0.2) continue;
+    if (m.pos.y > player.pos.y + player.height) continue;
+    let dx = player.pos.x - m.pos.x, dz = player.pos.z - m.pos.z;
+    let d = Math.hypot(dx, dz);
+    const minD = mobRadius(m) + 0.34;
+    if (d >= minD) continue;
+    if (d < 0.0001) { dx = 1; dz = 0; d = 1; }
+    const push = minD - d;
+    const nx = player.pos.x + dx / d * push;
+    const nz = player.pos.z + dz / d * push;
+    if (!collidesAt(nx, player.pos.y, player.pos.z, player.height)) player.pos.x = nx;
+    if (!collidesAt(player.pos.x, player.pos.y, nz, player.height)) player.pos.z = nz;
+  }
+}
+
 /* ---------- 12) الحلقة الرئيسية ---------- */
 let lastTime = performance.now();
 
@@ -5539,6 +5717,9 @@ window.ORIGIN = {
   openSaves: openSaves,
   updateStatsReadout: updateStatsReadout,
   setWeather: setWeather,
+  separateMobs: separateMobs,
+  pushPlayerOutOfMobs: pushPlayerOutOfMobs,
+  mobRadius: mobRadius,
   tryFeedMob: tryFeedMob,
   updateBreeding: updateBreeding,
   spawnMob: spawnMob,
