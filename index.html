@@ -1941,7 +1941,7 @@ const REACH = 5;                  // أقصى مسافة للكسر والبنا
 const SAVE_KEY = 'project_origin_browser_v3';   // عالم جديد 1024×1024
 // نسخة توليد العالم: بتزيد كل مرة الخريطة نفسها تتغير (قصر البداية + القرى = 4)
 const WORLD_VERSION = 7;
-const BUILD_TAG = 'r15';
+const BUILD_TAG = 'r16';
 
 /* ---------- 2) رسم التكسشر بالكود ---------- */
 // عشوائية ثابتة (كل مرة نفس الشكل)
@@ -2611,7 +2611,7 @@ function scanChunkSources(cx, cz, data) {
       for (let lx = 0; lx < CHUNK; lx++) {
         const id = data[chunkIndex(lx, y, lz)];
         if (id === TORCH) registerSource(cx * CHUNK + lx, y, cz * CHUNK + lz, 14);
-        else if (id === LAMP) registerSource(cx * CHUNK + lx, y, cz * CHUNK + lz, 15);   // اللمبة بقت مصدر نور حقيقي
+        else if (id === LAMP) registerSource(cx * CHUNK + lx, y, cz * CHUNK + lz, 22);   // مدى أوسع عشان الملعب ينوّر كله   // اللمبة بقت مصدر نور حقيقي
         else if (id === LAVA) registerSource(cx * CHUNK + lx, y, cz * CHUNK + lz, 13);
       }
     }
