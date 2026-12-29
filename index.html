@@ -3903,19 +3903,11 @@ document.addEventListener('keydown', function (e) {
   // F = طيران في الوضع الإبداعي (أو دبل نطة)
   if (e.code === 'KeyF' && SETTINGS.mode === 'creative') {
     e.preventDefault();
+    if (e.repeat) return;                 // F بس هي اللي بتشغّل/توقف الطيران
     player.flying = !player.flying;
     player.vel.y = 0;
     showToast(player.flying ? 'الطيران شغال — Space لفوق و Shift تحت' : 'الطيران وقف');
     return;
-  }
-  if (e.code === 'Space' && SETTINGS.mode === 'creative') {
-    const now = performance.now();
-    if (now - lastSpaceTap < 320) {
-      player.flying = !player.flying;
-      player.vel.y = 0;
-      showToast(player.flying ? 'الطيران شغال — Space لفوق و Shift تحت' : 'الطيران وقف');
-    }
-    lastSpaceTap = now;
   }
   // C = شاشة الصناعة
   if (e.code === 'KeyC') {
