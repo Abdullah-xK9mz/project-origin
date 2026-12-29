@@ -251,7 +251,7 @@ html, body {
   <div class="inv-panel">
     <div class="inv-title">المخزن — 36 خانة</div>
     <div id="inv-grid"></div>
-    <div class="inv-hint">اضغط على البلوك تمسكه · اضغط على خانة تحطه فيها · E تقفل</div>
+    <div class="inv-hint">كليك شمال تمسك الستاك · كليك يمين تاخد نصه · Shift ينقله بين المخزن والشريط · E تقفل</div>
   </div>
 </div>
 
@@ -2655,9 +2655,12 @@ function renderHotbar() {
       }
     }
 
-    slot.addEventListener('click', function () {
-      if (invOpen) { clickSlot(hot, i); }
+    slot.addEventListener('click', function (e) {
+      if (invOpen) { clickSlot(hot, i, e); }
       else { selectedSlot = i; renderHotbar(); }
+    });
+    slot.addEventListener('contextmenu', function (e) {
+      if (invOpen) { e.preventDefault(); clickSlot(hot, i, e); }
     });
 
     bar.appendChild(slot);
@@ -2685,14 +2688,64 @@ function renderInventory() {
       cell.appendChild(cnt);
       cell.title = itemName(st.id);
     }
-    cell.addEventListener('click', function () { clickSlot(inv, i); });
+    cell.addEventListener('click', function (e) { clickSlot(inv, i, e); });
+    cell.addEventListener('contextmenu', function (e) { e.preventDefault(); clickSlot(inv, i, e); });
     grid.appendChild(cell);
   }
 }
 
+// نقل سريع بالشيفت: من الهوت بار للمخزن أو العكس
+function quickMove(fromList, index) {
+  const st = fromList[index];
+  if (!st) return;
+  const toList = (fromList === hot) ? inv : hot;
+  // الأول: نكمّل ستاك موجود من نفس النوع
+  for (let i = 0; i < toList.length; i++) {
+    const t = toList[i];
+    if (t && t.id === st.id && t.count < stackOf(st.id)) {
+      const move = Math.min(stackOf(st.id) - t.count, st.count);
+      t.count += move;
+      st.count -= move;
+      if (st.count <= 0) { fromList[index] = null; break; }
+    }
+  }
+  if (fromList[index]) {
+    for (let i = 0; i < toList.length; i++) {
+      if (!toList[i]) { toList[i] = st; fromList[index] = null; break; }
+    }
+  }
+  renderHotbar();
+  if (invOpen) renderInventory();
+}
+
 // ضغطة على خانة: نمسك الستاك، أو نحطه، أو ندمج، أو نبدّل
-function clickSlot(list, index) {
+// شيفت = نقل سريع · كليك يمين = نص الستاك أو بلوك واحد
+function clickSlot(list, index, e) {
+  const shift = !!(e && e.shiftKey);
+  const right = !!(e && (e.button === 2 || e.ctrlKey));
   const cur = list[index];
+
+  if (shift) { quickMove(list, index); return; }
+
+  if (right) {
+    if (heldStack) {
+      // نحط بلوك واحد
+      if (!cur) { list[index] = { id: heldStack.id, count: 1, dur: heldStack.dur }; heldStack.count--; }
+      else if (cur.id === heldStack.id && cur.count < stackOf(cur.id)) { cur.count++; heldStack.count--; }
+      if (heldStack.count <= 0) heldStack = null;
+    } else if (cur) {
+      // ناخد نص الستاك
+      const take = Math.ceil(cur.count / 2);
+      heldStack = { id: cur.id, count: take, dur: cur.dur };
+      cur.count -= take;
+      if (cur.count <= 0) list[index] = null;
+    }
+    renderHotbar();
+    if (invOpen) renderInventory();
+    updateHeldItemUI(null);
+    return;
+  }
+
   if (heldStack) {
     if (!cur) {
       list[index] = heldStack;
