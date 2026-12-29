@@ -204,6 +204,77 @@ html, body {
 #reset-world { margin-top: 14px; padding: 8px 16px; border-radius: 8px; cursor: pointer;
   background: rgba(180, 60, 60, .25); color: #ffb3b3; border: 1px solid rgba(255,120,120,.5); font-family: inherit; font-size: 12.5px; }
 #reset-world:hover { background: rgba(180, 60, 60, .45); }
+
+/* ===== القائمة الرئيسية ===== */
+:root {
+  --ui-line: rgba(127, 214, 255, .22);
+  --ui-line2: rgba(127, 214, 255, .45);
+  --ui-txt: #eaf2ff;
+  --ui-dim: #9fb3c8;
+  --ui-accent: #7fd6ff;
+  --ui-gold: #ffd166;
+}
+#start-overlay { background: radial-gradient(1200px 700px at 50% 30%, rgba(28, 58, 92, .85), rgba(6, 10, 16, .96)); }
+.menu-card {
+  text-align: center; padding: 34px 46px 26px; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(16, 26, 38, .94), rgba(10, 17, 26, .86));
+  border: 1px solid var(--ui-line); box-shadow: 0 24px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .05);
+  min-width: 360px; max-width: 92vw;
+}
+.menu-mark { font-size: 16px; color: var(--ui-gold); opacity: .9; letter-spacing: 8px; margin-bottom: 4px; }
+#start-overlay .menu-card h1 {
+  margin: 0 0 6px; font-size: 34px; letter-spacing: 6px; font-weight: 800;
+  background: linear-gradient(180deg, #ffffff, #8fd6ff 70%, #4fa3d8);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+#start-overlay .menu-card .sub { font-size: 12.5px; color: var(--ui-dim); margin-bottom: 20px; }
+#start-overlay .menu-card .play {
+  display: inline-block; min-width: 220px; padding: 13px 26px; margin-bottom: 18px; border-radius: 999px;
+  font-size: 16px; font-weight: 800; color: #10202e; cursor: pointer; user-select: none;
+  background: linear-gradient(180deg, #ffe08a, var(--ui-gold)); border: 1px solid rgba(255, 255, 255, .35);
+  box-shadow: 0 8px 22px rgba(255, 209, 102, .25); transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+}
+#start-overlay .menu-card .play:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(255, 209, 102, .35); filter: brightness(1.05); }
+#start-overlay .menu-card .play:active { transform: translateY(1px) scale(.99); }
+.menu-actions { display: flex; flex-direction: column; gap: 9px; align-items: center; }
+.menu-btn {
+  width: 260px; padding: 11px 16px; border-radius: 11px; cursor: pointer; font-family: inherit;
+  font-size: 13.5px; font-weight: 700; color: var(--ui-txt); letter-spacing: .3px;
+  background: linear-gradient(180deg, rgba(40, 62, 88, .75), rgba(24, 38, 56, .85));
+  border: 1px solid var(--ui-line); transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+.menu-btn:hover { transform: translateY(-1px); border-color: var(--ui-line2); background: linear-gradient(180deg, rgba(52, 80, 112, .85), rgba(30, 46, 68, .9)); }
+.menu-btn:active { transform: translateY(1px); }
+.menu-btn.primary { background: linear-gradient(180deg, rgba(127, 214, 255, .26), rgba(60, 140, 200, .18)); border-color: var(--ui-line2); }
+.menu-btn.primary:hover { background: linear-gradient(180deg, rgba(127, 214, 255, .36), rgba(60, 140, 200, .24)); }
+.menu-btn:focus-visible, .menu-card .play:focus-visible, .big-btn:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+#start-overlay .menu-link {
+  margin-top: 12px; background: none; border: 0; box-shadow: none; width: auto; color: #7d8fa3; font-family: inherit; font-size: 11.5px;
+  cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 4px 8px;
+}
+#start-overlay .menu-link:hover { color: #ff9f9f; }
+#start-overlay .menu-card .hint { margin-top: 16px; font-size: 11px; color: #7f93a8; line-height: 1.95; }
+#start-overlay .hidden { display: none; }
+
+/* ===== شاشة إنشاء العالم ===== */
+#setup .panel-box { width: min(720px, 94vw); max-height: 92vh; }
+.setup-section {
+  margin: 12px 0 7px; font-size: 11.5px; font-weight: 700; color: var(--ui-accent);
+  letter-spacing: 1.6px; opacity: .85; text-align: right;
+  border-bottom: 1px solid rgba(127, 214, 255, .14); padding-bottom: 5px;
+}
+.setup-grid select, .setup-grid input {
+  background: rgba(9, 16, 24, .85); border: 1px solid var(--ui-line); color: var(--ui-txt);
+  border-radius: 9px; padding: 9px 11px; font-family: inherit; font-size: 13px;
+}
+.setup-grid select:hover, .setup-grid input:hover { border-color: var(--ui-line2); }
+.setup-grid select:focus, .setup-grid input:focus { outline: none; border-color: var(--ui-accent); box-shadow: 0 0 0 3px rgba(127, 214, 255, .14); }
+.setup-actions { position: sticky; bottom: -16px; margin: 10px -18px -16px; padding: 10px 18px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  background: linear-gradient(to top, rgba(12,20,30,.99) 60%, rgba(12,20,30,0)); }
+.setup-actions .big-btn { min-width: 240px; margin: 0; }
+#setup .panel-hint { margin: 0; }
+
 </style>
 </head>
 <body>
@@ -313,8 +384,9 @@ html, body {
 </div>
 
 <div id="setup" class="panel-screen hidden">
-  <div class="panel-box">
+  <div class="panel-box setup-box">
     <div class="panel-title">عالم جديد</div>
+    <div class="setup-section">الطابع</div>
     <div class="setup-grid">
       <label>اسم العالم <input id="su-name" type="text" value="عالمي"></label>
       <label>نوع العالم
@@ -340,6 +412,9 @@ html, body {
           <option value="1536">كبير (1536 × 1536)</option>
         </select>
       </label>
+    </div>
+    <div class="setup-section">اللعب</div>
+    <div class="setup-grid">
       <label>الوضع
         <select id="su-mode">
           <option value="creative">إبداعي — كل البلوكات من الأول</option>
@@ -359,8 +434,10 @@ html, body {
       <label>طول اليوم (ثواني) <input id="su-daylen" type="number" min="60" max="1800" step="30" value="420"></label>
       <label>البذرة <input id="su-seed" type="text" value="origin"></label>
     </div>
-    <button id="su-start" class="big-btn">ابدأ اللعب</button>
-    <div class="panel-hint">تغيير النوع أو الحجم أو البذرة بيعمل عالم جديد من الأول</div>
+    <div class="setup-actions">
+      <div class="panel-hint">تغيير النوع أو الحجم أو البذرة بيعمل عالم جديد من الأول</div>
+      <button id="su-start" class="big-btn">ابدأ اللعب</button>
+    </div>
   </div>
 </div>
 
@@ -414,21 +491,23 @@ html, body {
 </div>
 
 <div id="start-overlay">
-  <div class="panel">
+  <div class="menu-card">
+    <div class="menu-mark">◆</div>
     <h1>PROJECT ORIGIN</h1>
-    <div class="sub">عالم مكعبات في المتصفح</div>
-    <div class="play">اضغط هنا للبدء</div>
-    <button id="open-saves">العوالم المحفوظة</button>
-    <button id="open-settings">الإعدادات</button>
-    <button id="new-world">عالم جديد</button>
-    <button id="reset-world">إعادة تعيين العالم</button>
-    <div id="settings">
+    <div class="sub">عالم مكعبات في المتصفح — كل بلوك وكل صوت من صنعنا</div>
+    <div class="play" id="menu-play">اضغط للبدء</div>
+    <div class="menu-actions">
+      <button id="new-world" class="menu-btn primary">عالم جديد</button>
+      <button id="open-saves" class="menu-btn">العوالم المحفوظة</button>
+      <button id="open-settings" class="menu-btn">الإعدادات</button>
+    </div>
+    <button id="reset-world" class="menu-link">إعادة تعيين العالم الحالي</button>
+    <div class="hint">W A S D للمشي · الماوس للنظر · كليك شمال يكسر · كليك يمين يبني<br>E للمخزن · 1-9 لاختيار البلوك · شغلك بيتحفظ تلقائي<br>على الموبايل: جويستيك شمال · اسحب للنظر · الأزرار يمين</div>
+    <div id="settings" class="hidden">
       <label>مسافة الرسم <input type="range" id="set-rd" min="2" max="8" step="1" value="6"></label>
       <label>الصوت <input type="checkbox" id="set-sound" checked></label>
       <label>حساسية الماوس <input type="range" id="set-sens" min="5" max="35" step="1" value="22"></label>
     </div>
-    <div class="hint">W A S D للمشي · الماوس للنظر · كليك شمال يكسر (امسك شوية) · كليك يمين يبني<br>E للمخزن · 1-9 لاختيار البلوك · شغلك بيتحفظ تلقائي في المتصفح<br>
-    على الموبايل: الجويستيك شمال · اسحب على الشاشة للنظر · الأزرار يمين</div>
   </div>
 </div>
 
