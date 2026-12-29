@@ -581,6 +581,9 @@ function treeAt(x, z) {
   const h = terrainHeight(x, z);
   if (h <= WATER_LEVEL + 1) return null;
 
+  const vsp = spawnVillaSpot();
+  if (vsp && Math.abs(x - vsp.x) < 15 && Math.abs(z - vsp.z) < 15) return null;
+
   const biome = biomeAt(x, z);
   const r = hash2(cellX * 91 + 1, cellZ * 57 + 2);
   const trunkOf = function () {
@@ -791,6 +794,8 @@ function villageAtCell(cellX, cellZ) {
   }
   if (hi <= WATER_LEVEL + 2) return null;
   if (hi - lo > 5) return null;
+  const vsp = spawnVillaSpot();
+  if (vsp && Math.hypot(cx - vsp.x, cz - vsp.z) < 44) return null;
 
   const n = 4 + Math.floor(hash2(cellX + 3, cellZ + 7) * 3);
   const houses = [];
@@ -900,6 +905,168 @@ function buildVillage(data, cx, cz, v) {
     }
   }
   structPut(data, cx, cz, v.x + 2, v.y, v.z + 2, TORCH);
+  return top;
+}
+
+/* ---------- فيلا البداية: بيت كامل جاهز عند نقطة ظهور اللاعب ---------- */
+const VILLA_HALF_W = 7, VILLA_HALF_D = 5;
+
+let _villaSpot = null;
+function spawnVillaSpot() {
+  if (_villaSpot) return _villaSpot;
+  const cx0 = Math.floor(WORLD_W / 2), cz0 = Math.floor(WORLD_D / 2);
+  let best = null, bestScore = -1e9;
+  for (let r = 0; r <= 168; r += 8) {
+    for (let a = 0; a < 24; a++) {
+      const ang = (a / 24) * Math.PI * 2;
+      const x = Math.round(cx0 + Math.cos(ang) * r);
+      const z = Math.round(cz0 + Math.sin(ang) * r);
+      if (x < 40 || z < 40 || x >= WORLD_W - 40 || z >= WORLD_D - 40) continue;
+      const h = terrainHeight(x, z);
+      if (h <= WATER_LEVEL + 2) continue;
+      let hi = h, lo = h;
+      for (let a2 = -12; a2 <= 12; a2 += 6) {
+        for (let b2 = -12; b2 <= 12; b2 += 6) {
+          const hh = terrainHeight(x + a2, z + b2);
+          if (hh > hi) hi = hh;
+          if (hh < lo) lo = hh;
+        }
+      }
+      const biome = biomeAt(x, z);
+      let score = -(hi - lo) * 4 + h * 0.4 - r * 0.12;
+      if (biome === BIOME_MOUNTAIN) score -= 10;
+      if (score > bestScore) { bestScore = score; best = { x: x, z: z, y: hi + 1 }; }
+    }
+  }
+  if (!best) {
+    let bh = -1, bx = cx0, bz = cz0;
+    for (let r = 0; r <= 200; r += 8) {
+      for (let a = 0; a < 24; a++) {
+        const ang = (a / 24) * Math.PI * 2;
+        const x = Math.round(cx0 + Math.cos(ang) * r), z = Math.round(cz0 + Math.sin(ang) * r);
+        if (x < 30 || z < 30 || x >= WORLD_W - 30 || z >= WORLD_D - 30) continue;
+        const h = terrainHeight(x, z);
+        if (h > bh) { bh = h; bx = x; bz = z; }
+      }
+    }
+    best = { x: bx, z: bz, y: bh + 1 };
+  }
+  _villaSpot = best;
+  return best;
+}
+
+function villaSpawnPoint() {
+  const sp = spawnVillaSpot();
+  if (!sp) return null;
+  return { x: sp.x + 0.5, y: sp.y, z: sp.z - VILLA_HALF_D - 14.5, yaw: Math.PI };
+}
+
+function buildSpawnVilla(data, cx, cz, maxY) {
+  const sp = spawnVillaSpot();
+  if (!sp) return maxY;
+  const x0 = sp.x, z0 = sp.z, y0 = sp.y;
+  const bx0 = cx * CHUNK, bz0 = cz * CHUNK;
+  if (bx0 + CHUNK < x0 - 16 || bx0 > x0 + 18 || bz0 + CHUNK < z0 - 18 || bz0 > z0 + 12) return maxY;
+
+  let top = y0;
+  const put = function (wx, y, wz, id) { top = Math.max(top, structPut(data, cx, cz, wx, y, wz, id)); };
+
+  const groundMat = (biomeAt(x0, z0) === BIOME_DESERT) ? SAND : ((biomeAt(x0, z0) === BIOME_SNOW) ? SNOW : GRASS);
+  structBase(data, cx, cz, x0, z0, VILLA_HALF_W + 1, y0, BRICKS);
+  structBase(data, cx, cz, x0, z0, VILLA_HALF_W + 5, y0, groundMat);
+
+  for (let dx = -VILLA_HALF_W; dx <= VILLA_HALF_W; dx++) {
+    for (let dz = -VILLA_HALF_D; dz <= VILLA_HALF_D; dz++) put(x0 + dx, y0 - 1, z0 + dz, OAK_PLANKS);
+  }
+
+  for (let dx = -VILLA_HALF_W; dx <= VILLA_HALF_W; dx++) {
+    for (let dz = -VILLA_HALF_D; dz <= VILLA_HALF_D; dz++) {
+      const edgeX = (dx === -VILLA_HALF_W || dx === VILLA_HALF_W);
+      const edgeZ = (dz === -VILLA_HALF_D || dz === VILLA_HALF_D);
+      if (!edgeX && !edgeZ) {
+        for (let yy = 0; yy < 4; yy++) put(x0 + dx, y0 + yy, z0 + dz, AIR);
+        continue;
+      }
+      const corner = edgeX && edgeZ;
+      const pillar = corner || (Math.abs(dx) === 4 && edgeZ) || (Math.abs(dz) === 3 && edgeX);
+      for (let yy = 0; yy < 4; yy++) {
+        let id = pillar ? BRICKS : SANDSTONE;
+        if (!pillar && (yy === 1 || yy === 2)) {
+          const along = edgeX ? dz : dx;
+          if (Math.abs(along) <= 1) id = GLASS;
+        }
+        put(x0 + dx, y0 + yy, z0 + dz, id);
+      }
+    }
+  }
+
+  for (let dx = -VILLA_HALF_W - 1; dx <= VILLA_HALF_W + 1; dx++) {
+    for (let dz = -VILLA_HALF_D - 1; dz <= VILLA_HALF_D + 1; dz++) {
+      put(x0 + dx, y0 + 4, z0 + dz, BRICKS);
+      const rim = (dx === -VILLA_HALF_W - 1 || dx === VILLA_HALF_W + 1 || dz === -VILLA_HALF_D - 1 || dz === VILLA_HALF_D + 1);
+      if (rim) put(x0 + dx, y0 + 5, z0 + dz, SANDSTONE);
+    }
+  }
+
+  for (let dx = -1; dx <= 0; dx++) {
+    put(x0 + dx, y0, z0 - VILLA_HALF_D, AIR);
+    put(x0 + dx, y0 + 1, z0 - VILLA_HALF_D, AIR);
+    put(x0 + dx, y0 + 2, z0 - VILLA_HALF_D, BRICKS);
+  }
+
+  for (let dx = -4; dx <= 4; dx++) {
+    for (let dz = -VILLA_HALF_D - 3; dz < -VILLA_HALF_D; dz++) {
+      put(x0 + dx, y0 - 1, z0 + dz, SANDSTONE);
+      for (let yy = 0; yy < 3; yy++) put(x0 + dx, y0 + yy, z0 + dz, AIR);
+    }
+  }
+  for (let yy = 0; yy < 3; yy++) { put(x0 - 4, y0 + yy, z0 - VILLA_HALF_D - 3, BRICKS); put(x0 + 4, y0 + yy, z0 - VILLA_HALF_D - 3, BRICKS); }
+  for (let dx = -5; dx <= 5; dx++) {
+    for (let dz = -VILLA_HALF_D - 4; dz <= -VILLA_HALF_D; dz++) put(x0 + dx, y0 + 3, z0 + dz, SANDSTONE);
+  }
+
+  for (let dx = -VILLA_HALF_W; dx <= VILLA_HALF_W; dx++) {
+    const door = (dx >= -2 && dx <= -1);
+    for (let yy = 0; yy < 3; yy++) put(x0 + dx, y0 + yy, z0 + 1, door ? AIR : SANDSTONE);
+  }
+
+  for (let dx = 2; dx <= 4; dx++) { put(x0 + dx, y0, z0 - 3, WOOL_RED); put(x0 + dx, y0, z0 - 2, WOOL_RED); }
+  put(x0 + 2, y0, z0 - 1, OAK_PLANKS); put(x0 + 3, y0, z0 - 1, OAK_PLANKS);
+  put(x0 - 5, y0, z0 - 4, BOOKSHELF); put(x0 - 5, y0 + 1, z0 - 4, BOOKSHELF);
+  put(x0 + 5, y0, z0 - 4, CHEST);
+  put(x0 - 3, y0 + 3, z0 - 3, LAMP);
+
+  put(x0 - 4, y0, z0 + 3, WOOL_WHITE); put(x0 - 3, y0, z0 + 3, WOOL_WHITE);
+  put(x0 - 4, y0, z0 + 4, WOOL_RED);   put(x0 - 3, y0, z0 + 4, WOOL_RED);
+  put(x0 + 4, y0, z0 + 4, CHEST);
+  put(x0 + 5, y0, z0 + 3, FURNACE);
+  put(x0 + 2, y0 + 3, z0 + 4, LAMP);
+
+  for (let dz = -VILLA_HALF_D - 4; dz >= -VILLA_HALF_D - 14; dz--) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const wx = x0 + dx, wz = z0 + dz;
+      const g = terrainHeight(wx, wz);
+      if (g <= WATER_LEVEL + 1) continue;
+      structPut(data, cx, cz, wx, g - 1, wz, PATH);
+      structPut(data, cx, cz, wx, g, wz, AIR);
+      structPut(data, cx, cz, wx, g + 1, wz, AIR);
+    }
+  }
+  for (let side = -1; side <= 1; side += 2) {
+    const lx = x0 + side * 4, lz = z0 - VILLA_HALF_D - 8;
+    const g = terrainHeight(lx, lz);
+    structPut(data, cx, cz, lx, g - 1, lz, BRICKS);
+    structPut(data, cx, cz, lx, g, lz, BRICKS);
+    structPut(data, cx, cz, lx, g + 1, lz, LAMP);
+  }
+  for (let i = 0; i < 14; i++) {
+    const fx = x0 - 9 + Math.floor(hash2(x0 + i * 7, z0 + i * 3) * 19);
+    const fz = z0 - VILLA_HALF_D - 4 - Math.floor(hash2(z0 + i * 5, x0 + i * 11) * 12);
+    const g = terrainHeight(fx, fz);
+    if (g <= WATER_LEVEL + 1) continue;
+    if (Math.abs(fx - x0) <= 2) continue;
+    structPut(data, cx, cz, fx, g, fz, (i % 2) ? FLOWER_RED : FLOWER_YELLOW);
+  }
   return top;
 }
 
@@ -1135,6 +1302,7 @@ function generateChunkData(cx, cz) {
   placeOreVeins(data, cx, cz);
   maxY = placeStructures(data, cx, cz, maxY);
   maxY = placeVillages(data, cx, cz, maxY);
+  maxY = buildSpawnVilla(data, cx, cz, maxY);
 
   return { data: data, maxY: maxY };
 }
@@ -1824,7 +1992,8 @@ const GEN = (new Function(GEN_SRC +
   ' BIOME_PLAINS: BIOME_PLAINS, BIOME_DESERT: BIOME_DESERT, BIOME_SNOW: BIOME_SNOW,' +
   ' BIOME_FOREST: BIOME_FOREST, BIOME_MOUNTAIN: BIOME_MOUNTAIN,' +
   ' CAVE_CELL: CAVE_CELL, CAVE_LX: CAVE_LX, CAVE_LY: CAVE_LY,' +
-  ' STRUCT_CELL: STRUCT_CELL, structAtCell: structAtCell, villageAtCell: villageAtCell };'))();
+  ' STRUCT_CELL: STRUCT_CELL, structAtCell: structAtCell, villageAtCell: villageAtCell,' +
+  ' spawnVillaSpot: spawnVillaSpot, villaSpawnPoint: villaSpawnPoint };'))();
 
 // ثوابت البيئات والكهوف بتاعة الكود المشترك
 const BIOME_PLAINS = GEN.BIOME_PLAINS, BIOME_DESERT = GEN.BIOME_DESERT, BIOME_SNOW = GEN.BIOME_SNOW,
@@ -1832,6 +2001,7 @@ const BIOME_PLAINS = GEN.BIOME_PLAINS, BIOME_DESERT = GEN.BIOME_DESERT, BIOME_SN
 const CAVE_CELL = GEN.CAVE_CELL, CAVE_LX = GEN.CAVE_LX, CAVE_LY = GEN.CAVE_LY;
 const STRUCT_CELL = GEN.STRUCT_CELL;
 const villageAtCell = GEN.villageAtCell;
+const villaSpawnPoint = GEN.villaSpawnPoint;
 function structAtCell(cx, cz) { return GEN.structAtCell(cx, cz); }
 
 // نسخة الوركر: نفس الكود + حلقة الرسائل
@@ -2816,6 +2986,8 @@ function updatePlayer(dt) {
 
 // نلاقي أحسن مكان للبداية: أرض عشب فاضية وواسعة وعلى مكان عالي شوية
 function findSpawn() {
+  const vp = (typeof villaSpawnPoint === 'function') ? villaSpawnPoint() : null;
+  if (vp) return { x: vp.x, y: vp.y, z: vp.z, yaw: vp.yaw };
   const cx0 = Math.floor(WORLD_W / 2), cz0 = Math.floor(WORLD_D / 2);
 
   // نتأكد إن أجزاء المنطقة اتولدت قبل ما نقرأ منها
@@ -2880,7 +3052,7 @@ function respawn() {
   player.pos.set(sp.x, sp.y, sp.z);
   player.vel.set(0, 0, 0);
   player.onGround = true;
-  player.yaw = Math.PI * 0.25;
+  player.yaw = (sp.yaw !== undefined) ? sp.yaw : Math.PI * 0.25;
   player.pitch = -0.08;
 }
 
@@ -6102,6 +6274,7 @@ window.ORIGIN = {
   },
   terrainHeight: terrainHeight, biomeAt: biomeAt,
   villageAtCell: villageAtCell,
+  villaSpawnPoint: villaSpawnPoint,
   renderHotbar: renderHotbar, isInvOpen: function () { return invOpen; },
   getHeldStack: function () { return heldStack; },
   getBreath: function () { return breath; },
