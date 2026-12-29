@@ -1781,7 +1781,7 @@ const REACH = 5;                  // أقصى مسافة للكسر والبنا
 const SAVE_KEY = 'project_origin_browser_v3';   // عالم جديد 1024×1024
 // نسخة توليد العالم: بتزيد كل مرة الخريطة نفسها تتغير (قصر البداية + القرى = 4)
 const WORLD_VERSION = 5;
-const BUILD_TAG = 'r12';
+const BUILD_TAG = 'r13';
 
 /* ---------- 2) رسم التكسشر بالكود ---------- */
 // عشوائية ثابتة (كل مرة نفس الشكل)
@@ -3659,6 +3659,8 @@ function updateBreaking(dt) {
 function attemptPlace(blockId) {
   if (!target) return false;
 
+  const heldSt = hot[selectedSlot];      // لازم قبل أي استخدام
+
   // مركب في اليد على المية: نركب
   if (heldSt && heldSt.id === ITEM_BOAT) {
     if (enterBoat()) { consumeItem(ITEM_BOAT); return false; }
@@ -3673,8 +3675,6 @@ function attemptPlace(blockId) {
   if (target.id === FURNACE) { toggleFurnace(true); return false; }
   // صندوق: نفتحه
   if (target.id === CHEST) { openChest(target.x, target.y, target.z); return false; }
-
-  const heldSt = hot[selectedSlot];
 
   // لو الماسك أكل: ناكل بدل ما نبني
   if (heldSt && foodOf(heldSt.id)) { eatSelected(); return false; }
@@ -6617,6 +6617,7 @@ window.ORIGIN = {
   updatePlayer: updatePlayer, respawn: respawn, saveGame: saveGame, loadGame: loadGame,
   getTarget: function () { return target; },
   openPause: openPause, closePause: closePause, openSettings: openSettings, fade: fadeTo,
+  setLocked: function (v) { locked = !!v; }, target: function () { return target; },
   markPlayed: function () { played = true; },
   getSelectedBlock: function () { const st = hot[selectedSlot]; return st ? st.id : 0; },
   hot: hot, inv: inv, addItem: addItem, consumeItem: consumeItem, countItem: countItem,
