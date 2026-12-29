@@ -1211,7 +1211,8 @@ function shadeColor(base, factor) {
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 
-const ATLAS_COLS = 8, ATLAS_ROWS = 16, TILE_PX = 16;
+const ATLAS_COLS = 8, ATLAS_ROWS = 16, TILE_PX = 32;   // 32 بكسل للبلوك = تفاصيل أدق
+const TILE_SCALE = TILE_PX / 16;                      // الرسم القديم مكتوب على 16، بنكبّره
 
 // نرسم أتلس 8×8 (128×128 بكسل)، كل خانة 16×16 هي تكسشر بلوك، كله بالكود
 function makeAtlas() {
@@ -1228,7 +1229,7 @@ function makeAtlas() {
   function dot(o, x, y, color) {
     if (x < 0 || x > 15 || y < 0 || y > 15) return;
     ctx.fillStyle = typeof color === 'number' ? shadeColor(color, 1) : color;
-    ctx.fillRect(o.ox + x, o.oy + y, 1, 1);
+    ctx.fillRect(o.ox + x * TILE_SCALE, o.oy + y * TILE_SCALE, TILE_SCALE, TILE_SCALE);
   }
 
   // تكسشر بنويز: لون أساسي + اختلاف بسيط في كل بكسل
@@ -1546,6 +1547,49 @@ function makeAtlas() {
   const fFront = origin(T.FURNACE_FRONT);
   for (let y = 6; y < 13; y++) for (let x = 4; x < 12; x++) dot(fFront, x, y, 0x2a2a2e);
   for (let y = 10; y < 13; y++) for (let x = 5; x < 11; x++) dot(fFront, x, y, (x + y) % 3 === 0 ? 0xff8a2a : 0xffc04a);
+
+  /* ---- تمريرة تفاصيل: حبيبات دقيقة + حواف البلوك + شقوق ---- */
+  (function addDetail() {
+    const w = cv.width, h = cv.height;
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const drnd = makeRandom(77123);
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 8) continue;                 // بلوك فاضي (شفاف) منلمسوش
+      const n = (drnd() - 0.5) * 11;              // حبيبة ±5.5
+      d[i] = Math.max(0, Math.min(255, d[i] + n));
+      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+    }
+    ctx.putImageData(img, 0, 0);
+
+    // حافة أغمق بسيطة على كل تكسشر عشان البلوكس تبان منفصلة
+    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    for (let t = 0; t < ATLAS_COLS * ATLAS_ROWS; t++) {
+      const o = origin(t);
+      ctx.fillRect(o.ox, o.oy, TILE_PX, 1);
+      ctx.fillRect(o.ox, o.oy + TILE_PX - 1, TILE_PX, 1);
+      ctx.fillRect(o.ox, o.oy, 1, TILE_PX);
+      ctx.fillRect(o.ox + TILE_PX - 1, o.oy, 1, TILE_PX);
+    }
+
+    // شقوق على الحجر والمرصوف والحجر الرملي
+    const cracked = [T.STONE, T.COBBLE, T.STONE_BRICKS, T.MOSSY_COBBLE, T.MOSSY_STONE, T.SANDSTONE];
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    for (let c = 0; c < cracked.length; c++) {
+      const o = origin(cracked[c]);
+      for (let k = 0; k < 3; k++) {
+        let px = Math.floor(drnd() * TILE_PX), py = Math.floor(drnd() * TILE_PX);
+        const len = 6 + Math.floor(drnd() * 10);
+        const dirx = drnd() < 0.5 ? 1 : -1;
+        for (let i = 0; i < len; i++) {
+          ctx.fillRect(o.ox + ((px % TILE_PX) + TILE_PX) % TILE_PX, o.oy + ((py % TILE_PX) + TILE_PX) % TILE_PX, 1, 1);
+          px += dirx;
+          py += drnd() < 0.5 ? 1 : 0;
+        }
+      }
+    }
+  })();
 
   return cv;
 }
@@ -1940,6 +1984,13 @@ function padAt(pad, lx, y, lz) {
 
 // نبني أشكال الجزء (صلب + ماء + زجاج) في لفة واحدة على المكعبات،
 // وبنقف عند أعلى بلوك في الجزء بدل ما نلف على 64 طبقة كلها
+// فرق بسيط في درجة اللون لكل بلوك (ثابت للمكان نفسه)
+function blockShade(x, y, z) {
+  let h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791);
+  h = (h ^ (h >> 13)) & 255;
+  return 0.93 + (h / 255) * 0.14;      // من 0.93 لـ 1.07
+}
+
 function buildChunkGeometries(cx, cz, pad, maxY) {
   const x0 = cx * CHUNK, z0 = cz * CHUNK;
   const buckets = [
@@ -2027,7 +2078,9 @@ function buildChunkGeometries(cx, cz, pad, maxY) {
             b.uv.push(auv[0], auv[1]);
             // العشب بياخد لون البيئة، والباقي زي ما هو
             const gt = (id === GRASS) ? tint[lz * CHUNK + lx] : 1.0;
-            b.col.push(face.shade * gt, face.shade * gt, face.shade * gt);
+            // تنويع خفيف لكل بلوك عشان التكرار ميبنش
+            const vary = blockShade(x0 + lx, y, z0 + lz);
+            b.col.push(face.shade * gt * vary, face.shade * gt * vary, face.shade * gt * vary);
             b.lt.push(ls, lb);
           }
           b.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -2783,9 +2836,10 @@ function makeCrackTexture() {
     for (let i = 0; i < upto; i++) {
       const d = dots[i];
       ctx.fillStyle = 'rgba(10,10,12,' + (0.55 + stage * 0.1) + ')';
-      ctx.fillRect(ox + d[0], d[1], 1, 1);
-      if (i % 3 === 0) ctx.fillRect(ox + Math.min(15, d[0] + 1), d[1], 1, 1);
-      if (i % 5 === 0) ctx.fillRect(ox + d[0], Math.min(15, d[1] + 1), 1, 1);
+      const S = TILE_SCALE;
+      ctx.fillRect(ox + d[0] * S, d[1] * S, S, S);
+      if (i % 3 === 0) ctx.fillRect(ox + Math.min(15, d[0] + 1) * S, d[1] * S, S, S);
+      if (i % 5 === 0) ctx.fillRect(ox + d[0] * S, Math.min(15, d[1] + 1) * S, S, S);
     }
   }
 
