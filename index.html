@@ -370,6 +370,7 @@ html, body {
       <label class="row">الإحداثيات <input id="se-coords" type="checkbox"></label>
       <label class="row">الوحوش <input id="se-mobs" type="checkbox"></label>
       <label class="row">الجزيئات <input id="se-particles" type="checkbox"></label>
+      <label class="row">الطقس (مطر وتلج) <input id="se-weather" type="checkbox"></label>
       <label>الوضع
         <select id="se-mode">
           <option value="creative">إبداعي</option>
@@ -994,7 +995,8 @@ const DEFAULT_SETTINGS = {
   repeat: 0.22,               // سرعة تكرار البناء
   hud: true,
   coords: true,
-  particles: true
+  particles: true,
+  weather: true
 };
 
 let SETTINGS = (function () {
@@ -1977,7 +1979,17 @@ function updateDayNight(dt) {
   const dusk = Math.max(0, 1 - Math.abs(elev) * 3.4);     // وهلة الغروب/الشروق
   fogTmp.lerp(SKY_DUSK, dusk * 0.5);
 
-  sharedUniforms.dayFactor.value = dayFactor;
+  sharedUniforms.dayFactor.value = dayFactor * weatherDayFactor();
+  const baseFar = RENDER_DISTANCE * CHUNK - 2;
+  sharedUniforms.fogFar.value = baseFar * (weather === 'clear' ? 1 : 0.62);
+  sharedUniforms.fogNear.value = sharedUniforms.fogFar.value * 0.55;
+
+  // الجو بيبقى رمادي لما بيمطر أو بيتلج
+  if (weather !== 'clear' && rainVolume > 0.01) {
+    const grey = new THREE.Color(0x5d6672);
+    fogTmp.lerp(grey, Math.min(0.65, rainVolume * 0.7));
+    fogTmp.multiplyScalar(1 - rainVolume * 0.18);
+  }
   sharedUniforms.fogColor.value.copy(fogTmp);
   scene.background.copy(fogTmp);
 }
@@ -4916,6 +4928,7 @@ function openSettings() {
   document.getElementById('se-coords').checked = !!SETTINGS.coords;
   document.getElementById('se-mobs').checked = !!SETTINGS.mobs;
   document.getElementById('se-particles').checked = !!SETTINGS.particles;
+  document.getElementById('se-weather').checked = !!SETTINGS.weather;
   document.getElementById('se-mode').value = SETTINGS.mode;
   updateStatsReadout();
   if (statsTimer) clearInterval(statsTimer);
@@ -4949,6 +4962,7 @@ function wireSettings() {
   bind('se-coords', function (el) { SETTINGS.coords = el.checked; });
   bind('se-mobs', function (el) { SETTINGS.mobs = el.checked; });
   bind('se-particles', function (el) { SETTINGS.particles = el.checked; });
+  bind('se-weather', function (el) { SETTINGS.weather = el.checked; if (!el.checked) setWeather('clear'); });
   bind('se-mode', function (el) { SETTINGS.mode = el.value; });
 
   document.getElementById('se-close').addEventListener('click', function (e) { e.stopPropagation(); closeSettings(); });
@@ -5008,6 +5022,115 @@ function togglePalette(force) {
   }
 }
 
+
+/* ---------- 11.8) الطقس: مطر وتلج ---------- */
+const RAIN_COUNT = 1400;
+const rainPos = new Float32Array(RAIN_COUNT * 3);
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+// تكسشر المطر: خط رفيع · تكسشر التلج: نقطة ناعمة
+function makeDropTexture(streak) {
+  const cv = document.createElement('canvas');
+  cv.width = 16; cv.height = 32;
+  const c = cv.getContext('2d');
+  if (streak) {
+    const g = c.createLinearGradient(0, 0, 0, 32);
+    g.addColorStop(0, 'rgba(200,235,255,0)');
+    g.addColorStop(0.4, 'rgba(210,240,255,0.95)');
+    g.addColorStop(1, 'rgba(200,235,255,0)');
+    c.fillStyle = g;
+    c.fillRect(6, 0, 4, 32);
+  } else {
+    const g = c.createRadialGradient(8, 8, 1, 8, 8, 7);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 16, 16);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.needsUpdate = true;
+  return t;
+}
+const rainTex = makeDropTexture(true);
+const snowTex = makeDropTexture(false);
+
+const rainMat = new THREE.PointsMaterial({
+  color: 0xbfe8ff, size: 0.55, map: rainTex, transparent: true, opacity: 0.0,
+  depthWrite: false, sizeAttenuation: true, alphaTest: 0.05
+});
+const rainPoints = new THREE.Points(rainGeo, rainMat);
+rainPoints.frustumCulled = false;
+scene.add(rainPoints);
+
+let weather = 'clear';          // clear / rain / snow
+let weatherTimer = 90 + Math.random() * 120;
+let rainVolume = 0;
+
+function setWeather(kind) {
+  if (weather === kind) return;
+  weather = kind;
+  if (kind === 'clear') {
+    rainMat.opacity = 0;
+    rainPoints.visible = false;
+  } else {
+    rainPoints.visible = true;
+    rainMat.color.set(kind === 'snow' ? 0xffffff : 0xbfe8ff);
+    rainMat.map = kind === 'snow' ? snowTex : rainTex;
+    rainMat.size = kind === 'snow' ? 0.34 : 0.55;
+    rainMat.needsUpdate = true;
+    // نوزّع القطرات حوالين اللاعب
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      rainPos[i * 3] = (Math.random() - 0.5) * 30;
+      rainPos[i * 3 + 1] = Math.random() * 20;
+      rainPos[i * 3 + 2] = (Math.random() - 0.5) * 30;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+}
+
+function updateWeather(dt) {
+  // تغيير الطقس كل شوية
+  weatherTimer -= dt;
+  if (weatherTimer <= 0) {
+    weatherTimer = 100 + Math.random() * 140;
+    if (!SETTINGS.weather) { setWeather('clear'); }
+    else {
+      const b = biomeAt(Math.floor(player.pos.x), Math.floor(player.pos.z));
+      const cold = (b === BIOME_SNOW || b === BIOME_MOUNTAIN);
+      const roll = Math.random();
+      setWeather(roll < 0.55 ? 'clear' : (cold ? 'snow' : 'rain'));
+    }
+  }
+
+  if (weather === 'clear') {
+    rainVolume = Math.max(0, rainVolume - dt);
+    return;
+  }
+
+  rainVolume = Math.min(1, rainVolume + dt * 0.5);
+  rainMat.opacity = 0.85 * rainVolume;
+
+  const speed = weather === 'snow' ? 2.2 : 14;
+  const px = player.pos.x, py = player.pos.y, pz = player.pos.z;
+  for (let i = 0; i < RAIN_COUNT; i++) {
+    const i3 = i * 3;
+    rainPos[i3 + 1] -= speed * dt * (0.8 + (i % 5) * 0.08);
+    if (weather === 'snow') rainPos[i3] += Math.sin((rainPos[i3 + 1] + i) * 0.6) * dt * 0.6;
+    if (rainPos[i3 + 1] < -6) {
+      rainPos[i3] = (Math.random() - 0.5) * 30;
+      rainPos[i3 + 1] = 14 + Math.random() * 8;
+      rainPos[i3 + 2] = (Math.random() - 0.5) * 30;
+    }
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+  rainPoints.position.set(px, py + 2, pz);
+}
+
+// الطقس بيعتّم السما ويقرّب الضباب
+function weatherDayFactor() {
+  return weather === 'clear' ? 1 : (0.72 - rainVolume * 0.25);
+}
+
 /* ---------- 12) الحلقة الرئيسية ---------- */
 let lastTime = performance.now();
 
@@ -5026,6 +5149,7 @@ function animate() {
     updateMobs(dt);
     updateProjectiles(dt);
     updateAmbient(dt);
+    updateWeather(dt);
 
     // الكسر التدريجي (شقوق على البلوك) واحنا ماسكين الكليك الشمال
     updateBreaking(dt);
@@ -5192,6 +5316,9 @@ window.ORIGIN = {
   exportSlot: exportSlot,
   openSaves: openSaves,
   updateStatsReadout: updateStatsReadout,
+  setWeather: setWeather,
+  getWeather: function () { return weather; },
+  updateWeather: updateWeather,
   fps: function () { return lastFps; },
   renderDistance: function () { return RENDER_DISTANCE; },
   fog: function () { return [sharedUniforms.fogNear.value, sharedUniforms.fogFar.value]; },
