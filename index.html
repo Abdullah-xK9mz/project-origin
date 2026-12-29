@@ -371,6 +371,7 @@ html, body {
       <label class="row">الوحوش <input id="se-mobs" type="checkbox"></label>
       <label class="row">الجزيئات <input id="se-particles" type="checkbox"></label>
       <label class="row">الطقس (مطر وتلج) <input id="se-weather" type="checkbox"></label>
+      <label class="row">تدرّج الألوان (ألوان أقوى) <input id="se-grade" type="checkbox"></label>
       <label>الوضع
         <select id="se-mode">
           <option value="creative">إبداعي</option>
@@ -996,7 +997,8 @@ const DEFAULT_SETTINGS = {
   hud: true,
   coords: true,
   particles: true,
-  weather: true
+  weather: true,
+  grade: true
 };
 
 let SETTINGS = (function () {
@@ -2080,6 +2082,14 @@ function updateDayNight(dt) {
     fogTmp.lerp(grey, Math.min(0.65, rainVolume * 0.7));
     fogTmp.multiplyScalar(1 - rainVolume * 0.18);
   }
+  // السما بتاخد نفس التدرّج اللوني عشان تليق على الأرض
+  if (SETTINGS.grade !== false) {
+    const lum = 0.299 * fogTmp.r + 0.587 * fogTmp.g + 0.114 * fogTmp.b;
+    fogTmp.r = Math.min(1, lum + (fogTmp.r - lum) * 1.28);
+    fogTmp.g = Math.min(1, lum + (fogTmp.g - lum) * 1.28);
+    fogTmp.b = Math.min(1, lum + (fogTmp.b - lum) * 1.28);
+    fogTmp.multiplyScalar(1.02);
+  }
   sharedUniforms.fogColor.value.copy(fogTmp);
   scene.background.copy(fogTmp);
 }
@@ -2164,6 +2174,9 @@ const CHUNK_FRAG = [
   'uniform vec3 fogColor;',
   'uniform float fogNear;',
   'uniform float fogFar;',
+  'uniform float uSat;',
+  'uniform float uContrast;',
+  'uniform float uWarm;',
   'varying vec3 vColor;',
   'varying vec2 vLight;',
   'varying vec2 vUv;',
@@ -2176,16 +2189,37 @@ const CHUNK_FRAG = [
   '  float l = max(vLight.x * dayFactor, vLight.y);',
   '  float bright = 0.05 + 0.95 * pow(l, 1.25);',
   '  vec3 col = tex.rgb * vColor * bright;',
+  '  // ---- تدرّج لوني: ألوان أغمق وأقوى، شمس دافية وظل مايل للأزرق ----',
+  '  float lum = dot(col, vec3(0.299, 0.587, 0.114));',
+  '  col = mix(vec3(lum), col, uSat);',                       // تشبّع
+  '  col = (col - 0.5) * uContrast + 0.5;',                  // تباين
+  '  float sun = clamp(vLight.x * dayFactor, 0.0, 1.0);',
+  '  vec3 warm = vec3(1.12, 1.02, 0.85);',                   // نور الشمس
+  '  vec3 cool = vec3(0.80, 0.90, 1.20);',                   // الظل
+  '  col *= mix(cool, warm, sun * uWarm);',
+  '  col = col * 0.97 + 0.03;',                              // رفعة صغيرة للون
+  '  col = clamp(col, 0.0, 1.0);',
   '  float f = clamp((vDepth - fogNear) / (fogFar - fogNear), 0.0, 1.0);',
   '  col = mix(col, fogColor, f);',
   '  gl_FragColor = vec4(col, tex.a * opacity);',
   '}'
 ].join('\n');
 
+// تطبيق إعداد تدرّج الألوان (بيتحفظ مع باقي الإعدادات)
+function applyGrade() {
+  const on = SETTINGS.grade !== false;
+  sharedUniforms.uSat.value = on ? 1.38 : 1.0;
+  sharedUniforms.uContrast.value = on ? 1.14 : 1.0;
+  sharedUniforms.uWarm.value = on ? 1.0 : 0.0;
+}
+
 // قيم مشتركة بين كل المواد (اليوم/الليل والضباب)
 const sharedUniforms = {
   dayFactor: { value: 1 },
   uTime: { value: 0 },
+  uSat: { value: 1.38 },        // قوة الألوان
+  uContrast: { value: 1.14 },   // التباين
+  uWarm: { value: 1.0 },        // سخونة الشمس
   fogColor: { value: new THREE.Color(0x9fcbea) },
   fogNear: { value: 34 },
   fogFar: { value: 62 }
@@ -2202,7 +2236,10 @@ function makeChunkMaterial(map, opts) {
       opacity: { value: opts.opacity },
       cutout: { value: opts.cutout ? 1 : 0 },
       uWave: { value: opts.wave ? 1 : 0 },
-      uTime: sharedUniforms.uTime
+      uTime: sharedUniforms.uTime,
+      uSat: sharedUniforms.uSat,
+      uContrast: sharedUniforms.uContrast,
+      uWarm: sharedUniforms.uWarm
     },
     vertexShader: CHUNK_VERT,
     fragmentShader: CHUNK_FRAG,
@@ -5087,6 +5124,8 @@ function openSettings() {
   document.getElementById('se-mobs').checked = !!SETTINGS.mobs;
   document.getElementById('se-particles').checked = !!SETTINGS.particles;
   document.getElementById('se-weather').checked = !!SETTINGS.weather;
+  applyGrade();   // نطبّق تدرّج الألوان على الشيدر
+  document.getElementById('se-grade').checked = SETTINGS.grade !== false;
   document.getElementById('se-mode').value = SETTINGS.mode;
   updateStatsReadout();
   if (statsTimer) clearInterval(statsTimer);
@@ -5121,6 +5160,7 @@ function wireSettings() {
   bind('se-mobs', function (el) { SETTINGS.mobs = el.checked; });
   bind('se-particles', function (el) { SETTINGS.particles = el.checked; });
   bind('se-weather', function (el) { SETTINGS.weather = el.checked; if (!el.checked) setWeather('clear'); });
+  bind('se-grade', function (el) { SETTINGS.grade = el.checked; applyGrade(); });
   bind('se-mode', function (el) { SETTINGS.mode = el.value; });
 
   document.getElementById('se-close').addEventListener('click', function (e) { e.stopPropagation(); closeSettings(); });
@@ -5813,6 +5853,7 @@ window.ORIGIN = {
   enterBoat: enterBoat,
   exitBoat: exitBoat,
   isInBoat: function () { return inBoat; },
+  applyGrade: applyGrade,
   separateMobs: separateMobs,
   pushPlayerOutOfMobs: pushPlayerOutOfMobs,
   mobRadius: mobRadius,
