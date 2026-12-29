@@ -87,7 +87,7 @@ html, body {
 }
 
 /* ---------- 3.7) تحت المية + النَفَس ---------- */
-#water-tint { position: fixed; inset: 0; background: rgba(30, 110, 190, 0.35); display: none;
+#water-tint { position: fixed; inset: 0; background: rgba(22, 120, 120, 0.42); display: none;
   pointer-events: none; z-index: 12; }
 #breath-bar { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); width: 160px; height: 10px;
   background: rgba(8,14,22,.75); border: 1px solid rgba(255,255,255,.3); border-radius: 6px; display: none; z-index: 25; }
@@ -1973,6 +1973,12 @@ const FACES = [
 ];
 const FACE_UVS = [[0, 0], [1, 0], [1, 1], [0, 1]];
 
+// ظل الأركان (ambient occlusion): كل ركن بيغمق حسب البلوكات اللي حواليه
+function vertexAO(side1, side2, corner) {
+  if (side1 && side2) return 0.55;                       // ركن مقفول
+  return 1 - 0.16 * ((side1 ? 1 : 0) + (side2 ? 1 : 0) + (corner ? 1 : 0));
+}
+
 // نجهز بيانات الجزء + هامش من الأجزاء اللي جنبه (شغّلناها في buildWindowData)
 
 // نقرأ بلوك من نافذة البلوكات بإحداثيات محلية للجزء
@@ -2067,6 +2073,11 @@ function buildChunkGeometries(cx, cz, pad, maxY) {
           const li = winIdx(lx + face.n[0], y + face.n[1], lz + face.n[2]);
           const ls = lightSky[li] / 15, lb = lightBlk[li] / 15;
 
+          // محاور الوجه (اللي النورمال مش عليها) عشان نحسب ظل الأركان
+          const axes = [];
+          for (let a = 0; a < 3; a++) if (face.n[a] === 0) axes.push(a);
+          const A1 = axes[0], A2 = axes[1];
+
           for (let i = 0; i < 4; i++) {
             const v = face.v[i];
             const vy = (def.pass === PASS_WATER && v[1] === 1) ? 0.88 : v[1];   // سطح الماء أوطى
@@ -2080,7 +2091,20 @@ function buildChunkGeometries(cx, cz, pad, maxY) {
             const gt = (id === GRASS) ? tint[lz * CHUNK + lx] : 1.0;
             // تنويع خفيف لكل بلوك عشان التكرار ميبنش
             const vary = blockShade(x0 + lx, y, z0 + lz);
-            b.col.push(face.shade * gt * vary, face.shade * gt * vary, face.shade * gt * vary);
+            // ظل الأركان
+            let ao = 1;
+            if (def.pass === PASS_SOLID) {
+              const s1 = v[A1] ? 1 : -1, s2 = v[A2] ? 1 : -1;
+              const o1 = [0, 0, 0], o2 = [0, 0, 0], oc = [0, 0, 0];
+              o1[A1] = s1; o2[A2] = s2; oc[A1] = s1; oc[A2] = s2;
+              const bx2 = lx + face.n[0], by2 = y + face.n[1], bz2 = lz + face.n[2];
+              const side1 = isOpaqueBlock(padAt(pad, bx2 + o1[0], by2 + o1[1], bz2 + o1[2])) ? 1 : 0;
+              const side2 = isOpaqueBlock(padAt(pad, bx2 + o2[0], by2 + o2[1], bz2 + o2[2])) ? 1 : 0;
+              const corner = isOpaqueBlock(padAt(pad, bx2 + oc[0], by2 + oc[1], bz2 + oc[2])) ? 1 : 0;
+              ao = vertexAO(side1, side2, corner);
+            }
+            const shade2 = face.shade * gt * vary * ao;
+            b.col.push(shade2, shade2, shade2);
             b.lt.push(ls, lb);
           }
           b.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -2107,6 +2131,7 @@ function buildChunkGeometries(cx, cz, pad, maxY) {
 let worldTime = 0.34;              // 0 = نص الليل · 0.5 = الضهر
 let DAY_LENGTH = SETTINGS.dayLength;   // ثانية للدورة الكاملة (من الإعدادات)
 let dayFactor = 1;
+const sunTintTmp = new THREE.Color(1, 1, 1);
 const SKY_DAY = new THREE.Color(0x9fcbea);
 const SKY_NIGHT = new THREE.Color(0x0a1224);
 const SKY_DUSK = new THREE.Color(0xd98a5a);
@@ -2125,6 +2150,17 @@ function updateDayNight(dt) {
   fogTmp.lerp(SKY_DUSK, dusk * 0.5);
 
   sharedUniforms.dayFactor.value = dayFactor * weatherDayFactor();
+
+  // لون الشمس: دافي عند الشروق والغروب، أبيض الضهر، أزرق بارد بالليل
+  const sunWarm = Math.max(0, 1 - Math.abs(elev) * 1.8);      // قريب من الأفق = دافي
+  const nightness = clamp01(-elev * 1.4);
+  sunTintTmp.setRGB(
+    1.0 - 0.05 * nightness,
+    0.86 + 0.14 * (1 - nightness) + 0.02 * sunWarm,
+    0.62 + 0.38 * (1 - nightness)
+  );
+  sunTintTmp.lerp(new THREE.Color(1.0, 0.72, 0.45), sunWarm * 0.55);   // وهجة الغروب
+  sharedUniforms.uSunTint.value.copy(sunTintTmp);
   const baseFar = RENDER_DISTANCE * CHUNK - 2;
   sharedUniforms.fogFar.value = baseFar * (weather === 'clear' ? 1 : 0.62);
   sharedUniforms.fogNear.value = sharedUniforms.fogFar.value * 0.55;
@@ -2230,6 +2266,8 @@ const CHUNK_FRAG = [
   'uniform float uSat;',
   'uniform float uContrast;',
   'uniform float uWarm;',
+  'uniform vec3 uSunTint;',
+  'uniform vec3 uTorchTint;',
   'varying vec3 vColor;',
   'varying vec2 vLight;',
   'varying vec2 vUv;',
@@ -2239,9 +2277,12 @@ const CHUNK_FRAG = [
   '  if (uWave > 0.5) uv2 += vec2(uTime * 0.035, uTime * 0.022);',
   '  vec4 tex = texture2D(map, uv2);',
   '  if (cutout > 0.5 && tex.a < 0.5) discard;',
-  '  float l = max(vLight.x * dayFactor, vLight.y);',
+  '  float sky = vLight.x * dayFactor;',
+  '  float torch = vLight.y;',
+  '  float l = max(sky, torch);',
   '  float bright = 0.05 + 0.95 * pow(l, 1.25);',
-  '  vec3 col = tex.rgb * vColor * bright;',
+  '  vec3 lightCol = mix(uTorchTint, uSunTint, clamp(sky / max(l, 0.001), 0.0, 1.0));',
+  '  vec3 col = tex.rgb * vColor * bright * lightCol;',
   '  // ---- تدرّج لوني: ألوان أغمق وأقوى، شمس دافية وظل مايل للأزرق ----',
   '  float lum = dot(col, vec3(0.299, 0.587, 0.114));',
   '  col = mix(vec3(lum), col, uSat);',                       // تشبّع
@@ -2273,6 +2314,8 @@ const sharedUniforms = {
   uSat: { value: 1.38 },        // قوة الألوان
   uContrast: { value: 1.14 },   // التباين
   uWarm: { value: 1.0 },        // سخونة الشمس
+  uSunTint: { value: new THREE.Color(1, 1, 1) },   // لون ضوء الشمس حسب الوقت
+  uTorchTint: { value: new THREE.Color(1.0, 0.82, 0.55) },  // لون نور المشاعل
   fogColor: { value: new THREE.Color(0x9fcbea) },
   fogNear: { value: 34 },
   fogFar: { value: 62 }
@@ -2292,7 +2335,9 @@ function makeChunkMaterial(map, opts) {
       uTime: sharedUniforms.uTime,
       uSat: sharedUniforms.uSat,
       uContrast: sharedUniforms.uContrast,
-      uWarm: sharedUniforms.uWarm
+      uWarm: sharedUniforms.uWarm,
+      uSunTint: sharedUniforms.uSunTint,
+      uTorchTint: sharedUniforms.uTorchTint
     },
     vertexShader: CHUNK_VERT,
     fragmentShader: CHUNK_FRAG,
