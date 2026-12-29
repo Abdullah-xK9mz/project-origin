@@ -255,6 +255,10 @@ html, body {
 #start-overlay .menu-link:hover { color: #ff9f9f; }
 #start-overlay .menu-card .hint { margin-top: 16px; font-size: 11px; color: #7f93a8; line-height: 1.95; }
 #start-overlay .hidden { display: none; }
+.menu-note { margin-top: 14px; font-size: 11.5px; line-height: 1.9; color: #ffd98a; text-align: center;
+  background: rgba(255, 209, 102, .1); border: 1px solid rgba(255, 209, 102, .35); border-radius: 10px;
+  padding: 8px 12px; }
+.build-tag { margin-top: 12px; font-size: 10px; letter-spacing: 1px; color: #6f8398; }
 
 /* ===== شاشة إنشاء العالم ===== */
 #setup .panel-box { width: min(720px, 94vw); max-height: 92vh; }
@@ -371,11 +375,19 @@ html, body {
   #hud { font-size: 10px; padding: 4px 8px; }
 }
 
+/* ---------- 3.98) الانتقالات (فيد بسيط) ---------- */
+#fade { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0;
+  background: #05080d; transition: opacity .6s ease; }
+#fade.on { opacity: 1; }
+#fade.dead { background: #2a0508; opacity: 1; transition: opacity .35s ease; }
+#death { z-index: 62; }   /* شاشة الموت فوق الفيد الأحمر */
+
 </style>
 </head>
 <body>
 
 <canvas id="game-canvas"></canvas>
+<div id="fade" class="on"></div>
 
 <div id="crosshair"></div>
 
@@ -619,6 +631,8 @@ html, body {
       <button id="open-settings" class="menu-btn">الإعدادات</button>
     </div>
     <button id="reset-world" class="menu-link">إعادة تعيين العالم الحالي</button>
+    <div id="stale-note" class="menu-note hidden">العالم المحفوظ اللي عندك من نسخة قديمة (من غير قصر البداية والقرى). اضغط «عالم جديد» عشان تشوف كل الجديد — القديم لسه موجود في «العوالم المحفوظة».</div>
+    <div class="build-tag" id="build-tag"></div>
     <div class="hint">W A S D للمشي · الماوس للنظر · كليك شمال يكسر · كليك يمين يبني<br>E للمخزن · 1-9 لاختيار البلوك · شغلك بيتحفظ تلقائي<br>على الموبايل: جويستيك شمال · اسحب للنظر · الأزرار يمين</div>
     <div id="settings" class="hidden">
       <label>مسافة الرسم <input type="range" id="set-rd" min="2" max="8" step="1" value="6"></label>
@@ -1738,6 +1752,9 @@ const WALK_SPEED = 4.6, SPRINT_SPEED = 7.8, CROUCH_SPEED = 2.2;
 const JUMP_SPEED = 8.6;
 const REACH = 5;                  // أقصى مسافة للكسر والبناء
 const SAVE_KEY = 'project_origin_browser_v3';   // عالم جديد 1024×1024
+// نسخة توليد العالم: بتزيد كل مرة الخريطة نفسها تتغير (قصر البداية + القرى = 4)
+const WORLD_VERSION = 4;
+const BUILD_TAG = 'r10';
 
 /* ---------- 2) رسم التكسشر بالكود ---------- */
 // عشوائية ثابتة (كل مرة نفس الشكل)
@@ -3764,6 +3781,17 @@ function openPause() {
 
 function closePause() { pauseEl.classList.add('hidden'); }
 
+// فيد بسيط: طبقة سودة بتخف بتدرّج، من غير أي شغل كل فريم
+const fadeEl = document.getElementById('fade');
+function fadeTo(state, ms) {
+  if (!fadeEl) return;
+  fadeEl.style.transitionDuration = (ms || 600) + 'ms';
+  fadeEl.classList.remove('dead');
+  if (state === 'black') fadeEl.classList.add('on');
+  else if (state === 'dead') fadeEl.classList.add('dead');
+  else fadeEl.classList.remove('on');
+}
+
 document.getElementById('pause-resume').addEventListener('click', function (e) {
   e.stopPropagation(); closePause(); requestLock();
 });
@@ -4816,6 +4844,7 @@ function die(cause) {
     if (c) c.textContent = cause || '';
   }
   if (document.pointerLockElement) document.exitPointerLock();
+  fadeTo('dead', 350);
   playDeathSound();
 }
 
@@ -4831,6 +4860,7 @@ function respawnPlayer() {
   player.pos.set(sp.x, sp.y, sp.z);
   player.vel.set(0, 0, 0);
   renderStats();
+  fadeTo('clear', 450);
   saveGame();
   if (!touchMode) lockPointer();
 }
@@ -5560,7 +5590,7 @@ function saveGame() {
   let idx = -1;
   for (let i = 0; i < list.length; i++) if (list[i].id === id) { idx = i; break; }
   const payload = {
-    v: 3,
+    v: WORLD_VERSION,
     edits: Array.from(edits.entries()),
     player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch },
     slot: selectedSlot,
@@ -5622,9 +5652,16 @@ function applySaveData(data) {
   return true;
 }
 
+let staleWorldFound = false;      // لقينا عالم محفوظ من نسخة قديمة؟
+
+function slotIsStale(slot) {
+  return !!slot && !!slot.data && (slot.data.v || 0) < WORLD_VERSION;
+}
+
 function loadGame() {
   const slot = currentSlot();
   if (!slot || !slot.data) return false;
+  if (slotIsStale(slot)) { staleWorldFound = true; return false; }
   return applySaveData(slot.data);
 }
 
@@ -5635,6 +5672,20 @@ function playSlot(id) {
   for (let i = 0; i < list.length; i++) if (list[i].id === id) slot = list[i];
   if (!slot) return;
   setCurrentId(id);
+  if (slotIsStale(slot)) {
+    slot.data = null;
+    writeSaves(list);
+    SETTINGS.worldName = slot.name || SETTINGS.worldName;
+    SETTINGS.worldType = slot.worldType || SETTINGS.worldType;
+    SETTINGS.worldSize = slot.worldSize || SETTINGS.worldSize;
+    SETTINGS.seed = slot.seed || SETTINGS.seed;
+    SETTINGS.trees = slot.trees || SETTINGS.trees || 'medium';
+    SETTINGS.mode = slot.mode || SETTINGS.mode;
+    SETTINGS.setupDone = true;
+    saveSettings();
+    location.reload();
+    return;
+  }
   const slotTrees = slot.trees || 'medium';
   const needReload = slot.worldType !== SETTINGS.worldType || slot.worldSize !== SETTINGS.worldSize ||
     slot.seed !== SETTINGS.seed || slotTrees !== (SETTINGS.trees || 'medium');
@@ -5845,12 +5896,24 @@ function applySetup() {
   SETTINGS.seed = document.getElementById('su-seed').value || 'origin';
   SETTINGS.setupDone = true;
   saveSettings();
-  const changed = old.type !== SETTINGS.worldType || old.size !== SETTINGS.worldSize ||
-    old.seed !== SETTINGS.seed || old.trees !== SETTINGS.trees;
-  if (changed) location.reload();          // عالم جديد بالظبط من الأول
-  document.getElementById('setup').classList.add('hidden');
+
+  // «عالم جديد» = خانة جديدة فاضية + إعادة تحميل، عشان الخريطة تتولّد من الأول
+  const el = document.getElementById('setup');
+  const btn = document.getElementById('su-start');
+  try {
+    const list = readSaves();
+    const id = 'w' + Date.now();
+    list.push(Object.assign({ id: id, name: SETTINGS.worldName || 'عالمي', data: null }, worldMeta()));
+    setCurrentId(id);
+    writeSaves(list);
+    applySettings();
+  } catch (err) {
+    console.warn('تعذر تجهيز عالم جديد', err);
+  }
+  el.classList.add('hidden');
   overlay.classList.remove('hidden');
-  applySettings();
+  if (btn) { btn.disabled = true; btn.textContent = 'بيجهّز العالم…'; }
+  location.reload();
 }
 
 let statsTimer = null;
@@ -6504,13 +6567,25 @@ function start() {
   wireSaves();
   migrateOldSave();
   applySettings();
-  if (!SETTINGS.setupDone) overlay.classList.remove('hidden');   // أول زيارة: القائمة الرئيسية الأول
+  if (!SETTINGS.setupDone) overlay.classList.remove('hidden');
+  const bt = document.getElementById('build-tag');
+  if (bt) bt.textContent = BUILD_TAG + ' · عالم v' + WORLD_VERSION;
+  if (staleWorldFound) {
+    const sn = document.getElementById('stale-note');
+    if (sn) sn.classList.remove('hidden');
+    overlay.classList.remove('hidden');
+  }   // أول زيارة: القائمة الرئيسية الأول
   setupTouchControls();
   camera.position.set(player.pos.x, player.pos.y + player.height - EYE_OFFSET, player.pos.z);
   camera.rotation.y = player.yaw;
   camera.rotation.x = player.pitch;
 
   animate();
+
+  // أول ما العالم يجهز: نشيل السواد بهدوء بدل ما الدنيا تظهر فجأة
+  requestAnimationFrame(function () {
+    setTimeout(function () { fadeTo('clear', 650); }, 80);
+  });
 }
 
 // واجهة صغيرة للاختبار الآلي (مش بتأثر على اللعب)
@@ -6522,7 +6597,7 @@ window.ORIGIN = {
   attemptBreak: attemptBreak, attemptPlace: attemptPlace,
   updatePlayer: updatePlayer, respawn: respawn, saveGame: saveGame, loadGame: loadGame,
   getTarget: function () { return target; },
-  openPause: openPause, closePause: closePause, openSettings: openSettings,
+  openPause: openPause, closePause: closePause, openSettings: openSettings, fade: fadeTo,
   markPlayed: function () { played = true; },
   getSelectedBlock: function () { const st = hot[selectedSlot]; return st ? st.id : 0; },
   hot: hot, inv: inv, addItem: addItem, consumeItem: consumeItem, countItem: countItem,
