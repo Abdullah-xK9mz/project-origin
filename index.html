@@ -227,6 +227,7 @@ html, body {
   <div><span class="k">E</span> — المخزن (36 خانة)</div>
   <div><span class="k">C</span> — الصناعة (أدوات ومشاعل)</div>
   <div><span class="k">كليك يمين على الفرن</span> — صهر</div>
+  <div><span class="k">F</span> — طيران (الوضع الإبداعي)</div>
   <div><span class="k">Esc</span> — خروج من اللعب</div>
 </div>
 
@@ -406,7 +407,7 @@ html, body {
 
 <div id="palette" class="panel-screen hidden">
   <div class="panel-box">
-    <div class="panel-title">كل البلوكات والأغراض</div>
+    <div class="panel-title">كل البلوكات والأغراض <span id="palette-count"></span></div>
     <div id="palette-grid"></div>
     <div class="panel-hint">اضغط على أي بلوك يتحط في الخانة المختارة · E أو Esc تقفل</div>
   </div>
@@ -2521,7 +2522,8 @@ const player = {
   vel: new THREE.Vector3(0, 0, 0),
   yaw: 0, pitch: 0,
   height: PLAYER_HEIGHT,
-  onGround: false
+  onGround: false,
+  flying: false            // الوضع الإبداعي بس: طيران حر
 };
 
 // هل صندوق اللاعب بيلمس بلوك صلب؟
@@ -2583,6 +2585,10 @@ function updatePlayer(dt) {
 
   let speed = player.height < PLAYER_HEIGHT ? CROUCH_SPEED
             : ((keys['ShiftLeft'] || keys['ShiftRight']) ? SPRINT_SPEED : WALK_SPEED);
+  // الوضع الإبداعي: طيران حر — Space لفوق و Shift تحت، من غير جاذبية
+  const creativeMode = SETTINGS.mode === 'creative';
+  if (!creativeMode) player.flying = false;
+  if (creativeMode && player.flying) speed = 11.5;
   if (feetWater) speed *= 0.55;                 // العوم أبطأ
   if (feetWater && inBoat) speed *= 3.6;        // المركب أسرع 3.6 مرة من العوم
 
@@ -2592,7 +2598,10 @@ function updatePlayer(dt) {
 
   player.vel.x = dx;
   player.vel.z = dz;
-  if (feetWater && inBoat) {
+  if (creativeMode && player.flying) {
+    const up = (keys['Space'] ? 1 : 0) - ((keys['ShiftLeft'] || keys['ShiftRight']) ? 1 : 0);
+    player.vel.y = up * 8.0;
+  } else if (feetWater && inBoat) {
     // المركب: بيطفو على سطح المية اللي حواليه، مفيش غرق
     player.vel.y = 0;
     const top = waterSurfaceAt(player.pos.x, player.pos.y, player.pos.z);
@@ -2711,6 +2720,7 @@ function updateBreath(dt) {
 // نرجّع اللاعب لمكان البداية
 function respawn() {
   health = MAX_HEALTH; hunger = MAX_HUNGER; dead = false;
+  player.flying = false;
   const sp = findSpawn();
   player.pos.set(sp.x, sp.y, sp.z);
   player.vel.set(0, 0, 0);
@@ -3059,7 +3069,8 @@ function updateBreaking(dt) {
   let mult = 1;
   if (tool) mult = toolMatches(tool, cls) ? tool.speed : 1.25;
   const time = (BREAK_TIME[target.id] || 0.5) / mult;
-  breakProgress += dt / time;
+  // الإبداعي بيكسر أي بلوك بلمسة واحدة
+  breakProgress += (SETTINGS.mode === 'creative') ? 4 : dt / time;
 
   const stage = Math.min(3, Math.floor(breakProgress * 4));
   crackTexture.offset.x = stage * 0.25;
@@ -3242,7 +3253,7 @@ document.addEventListener('mousedown', function (e) {
     if (target) {
       const key = target.x + ',' + target.y + ',' + target.z;
       if (breakKey !== key) { breakKey = key; breakProgress = 0; }
-      breakProgress += 0.30;
+      breakProgress += (SETTINGS.mode === 'creative') ? 4 : 0.30;
     }
   }
   if (e.button === 2) {
@@ -3266,6 +3277,22 @@ document.addEventListener('wheel', function (e) {
 }, { passive: true });
 
 // الكيبورد
+let lastSpaceTap = 0;
+// رسالة قصيرة فوق الشاشة (للطيران وغيره)
+function showToast(text) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.style.cssText = 'position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:rgba(10,18,28,.82);color:#eaf2ff;padding:8px 16px;border-radius:9px;font-size:13px;z-index:40;pointer-events:none;transition:opacity .25s;';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(function () { el.style.opacity = '0'; }, 1800);
+}
+
 document.addEventListener('keydown', function (e) {
   keys[e.code] = true;
 
@@ -3275,6 +3302,23 @@ document.addEventListener('keydown', function (e) {
     if (SETTINGS.mode === 'creative') togglePalette();
     else toggleInventory();
     return;
+  }
+  // F = طيران في الوضع الإبداعي (أو دبل نطة)
+  if (e.code === 'KeyF' && SETTINGS.mode === 'creative') {
+    e.preventDefault();
+    player.flying = !player.flying;
+    player.vel.y = 0;
+    showToast(player.flying ? 'الطيران شغال — Space لفوق و Shift تحت' : 'الطيران وقف');
+    return;
+  }
+  if (e.code === 'Space' && SETTINGS.mode === 'creative') {
+    const now = performance.now();
+    if (now - lastSpaceTap < 320) {
+      player.flying = !player.flying;
+      player.vel.y = 0;
+      showToast(player.flying ? 'الطيران شغال — Space لفوق و Shift تحت' : 'الطيران وقف');
+    }
+    lastSpaceTap = now;
   }
   // C = شاشة الصناعة
   if (e.code === 'KeyC') {
@@ -3732,7 +3776,7 @@ function setupTouchControls() {
     if (target) {
       const key = target.x + ',' + target.y + ',' + target.z;
       if (breakKey !== key) { breakKey = key; breakProgress = 0; }
-      breakProgress += 0.30;
+      breakProgress += (SETTINGS.mode === 'creative') ? 4 : 0.30;
     }
   }, function () { mouseLeft = false; breakProgress = 0; breakOverlay.visible = false; });
   holdButton('btn-place', function () { attemptPlace(); mouseRight = true; }, function () { mouseRight = false; });
@@ -4245,7 +4289,8 @@ function updateHealth(dt) {
   // الجوع بينزل مع الحركة والشغل
   const moving = Math.abs(player.vel.x) + Math.abs(player.vel.z) > 0.5;
   const sprinting = keys['ShiftLeft'] || keys['ShiftRight'];
-  hungerDrain += dt * (sprinting && moving ? 0.055 : (moving ? 0.022 : 0.008));
+  if (SETTINGS.mode === 'creative') { hunger = MAX_HUNGER; hungerDrain = 0; }
+  else hungerDrain += dt * (sprinting && moving ? 0.055 : (moving ? 0.022 : 0.008));
   if (hungerDrain >= 1) {
     hungerDrain = 0;
     hunger = Math.max(0, hunger - 1);
@@ -5318,6 +5363,8 @@ function renderPalette() {
   if (!grid) return;
   grid.innerHTML = '';
   const ids = allItemIds();
+  const cnt = document.getElementById('palette-count');
+  if (cnt) cnt.textContent = '(' + ids.length + ')';
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i];
     const cell = document.createElement('div');
