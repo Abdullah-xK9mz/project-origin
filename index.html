@@ -275,6 +275,50 @@ html, body {
 .setup-actions .big-btn { min-width: 240px; margin: 0; }
 #setup .panel-hint { margin: 0; }
 
+/* ---------- 3.96) شاشات الشِل: الإيقاف والإعدادات ---------- */
+.panel-screen { backdrop-filter: blur(3px); }
+#pause .panel-box { width: min(360px, 92vw); text-align: center; }
+.pause-mark { font-size: 12px; letter-spacing: 5px; color: var(--ui-accent); opacity: .75; margin-bottom: 6px; }
+.pause-sub { font-size: 12px; color: var(--ui-dim); margin: 2px 0 16px; }
+#pause .big-btn { width: 100%; margin: 0 0 9px; }
+#pause .panel-hint { margin-top: 4px; }
+.big-btn.primary-btn { background: linear-gradient(180deg, #ffd98a, #ffc94d); color: #10202e;
+  border-color: rgba(255, 217, 138, .9); box-shadow: 0 8px 22px rgba(255, 201, 77, .28); }
+.big-btn.primary-btn:hover { filter: brightness(1.06); background: linear-gradient(180deg, #ffd98a, #ffc94d); }
+.big-btn.ghost-btn { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .16); color: var(--ui-txt); }
+.big-btn.ghost-btn:hover { background: rgba(255, 255, 255, .13); }
+
+#settings-panel .panel-box { width: min(620px, 94vw); max-height: 94vh; display: flex;
+  flex-direction: column; padding: 18px 20px 0; }
+.set-scroll { overflow-y: auto; margin: 4px -6px 0; padding: 0 6px; scrollbar-width: thin;
+  scrollbar-color: rgba(127, 214, 255, .45) transparent; }
+.set-scroll::-webkit-scrollbar { width: 8px; }
+.set-scroll::-webkit-scrollbar-thumb { background: rgba(127, 214, 255, .35); border-radius: 4px; }
+.set-section { margin: 9px 0 3px; font-size: 11.5px; font-weight: 700; letter-spacing: 1.4px;
+  color: var(--ui-accent); opacity: .85; border-bottom: 1px solid rgba(127, 214, 255, .14); padding-bottom: 5px; }
+.set-row { display: flex; align-items: center; gap: 12px; padding: 4px 10px; border-radius: 10px; cursor: pointer; }
+.set-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.set-row:hover { background: rgba(255, 255, 255, .04); }
+.set-label { flex: 1; font-size: 13px; color: var(--ui-txt); }
+.set-row input[type=range] { width: 190px; accent-color: #7fd6ff; background: transparent; }
+.set-val { min-width: 42px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums;
+  color: var(--ui-accent); background: rgba(127, 214, 255, .1); border-radius: 7px; padding: 3px 0; }
+.set-row input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 46px; height: 24px;
+  border-radius: 12px; background: rgba(255, 255, 255, .14); position: relative; cursor: pointer;
+  transition: background .18s; margin: 0; flex: 0 0 auto; }
+.set-row input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px;
+  height: 18px; border-radius: 50%; background: #cfe3f5; transition: left .18s, background .18s; }
+.set-row input[type=checkbox]:checked { background: #7fd6ff; }
+.set-row input[type=checkbox]:checked::after { left: 25px; background: #0b1622; }
+.set-row select, .set-row input[type=number] { background: rgba(9, 16, 24, .85); border: 1px solid var(--ui-line);
+  color: var(--ui-txt); border-radius: 9px; padding: 7px 10px; font-family: inherit; font-size: 13px; }
+.set-row select:focus, .set-row input:focus { outline: none; border-color: var(--ui-accent); }
+#settings-panel .set-footer { position: sticky; bottom: 0; margin: 6px -20px 0; padding: 8px 20px 10px;
+  background: linear-gradient(to top, rgba(12, 20, 30, .99) 60%, rgba(12, 20, 30, 0));
+  display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#settings-panel .set-footer .big-btn { min-width: 220px; margin: 0; }
+.se-stats { font-size: 11px; color: var(--ui-dim); text-align: center; margin: 0; font-variant-numeric: tabular-nums; }
+
 </style>
 </head>
 <body>
@@ -441,33 +485,54 @@ html, body {
   </div>
 </div>
 
+<div id="pause" class="panel-screen hidden">
+  <div class="panel-box">
+    <div class="pause-mark">II</div>
+    <div class="panel-title">اللعبة متوقفة</div>
+    <div class="pause-sub" id="pause-sub">عالمي · إبداعي</div>
+    <button id="pause-resume" class="big-btn primary-btn">استكمال اللعب</button>
+    <button id="pause-settings" class="big-btn ghost-btn">الإعدادات</button>
+    <button id="pause-saves" class="big-btn ghost-btn">العوالم المحفوظة</button>
+    <button id="pause-exit" class="big-btn ghost-btn">حفظ وخروج للقائمة</button>
+    <div class="panel-hint">Esc أو ضغطة على الشاشة ترجّعك للعب</div>
+  </div>
+</div>
+
 <div id="settings-panel" class="panel-screen hidden">
   <div class="panel-box">
     <div class="panel-title">الإعدادات</div>
-    <div class="settings-grid">
-      <label class="row">مسافة الرسم <input id="se-rd" type="range" min="2" max="8" step="1"></label>
-      <label class="row">زاوية الرؤية <input id="se-fov" type="range" min="60" max="100" step="1"></label>
-      <label class="row">حساسية الماوس <input id="se-sens" type="range" min="5" max="40" step="1"></label>
-      <label class="row">صوت المؤثرات <input id="se-vol" type="range" min="0" max="100" step="5"></label>
-      <label class="row">صوت المحيط <input id="se-music" type="range" min="0" max="100" step="5"></label>
-      <label class="row">سرعة تكرار البناء <input id="se-repeat" type="range" min="8" max="60" step="2"></label>
-      <label class="row">طول اليوم (ثواني) <input id="se-daylen" type="number" min="60" max="1800" step="30"></label>
-      <label class="row">الواجهة (HUD) <input id="se-hud" type="checkbox"></label>
-      <label class="row">الإحداثيات <input id="se-coords" type="checkbox"></label>
-      <label class="row">الوحوش <input id="se-mobs" type="checkbox"></label>
-      <label class="row">الجزيئات <input id="se-particles" type="checkbox"></label>
-      <label class="row">الطقس (مطر وتلج) <input id="se-weather" type="checkbox"></label>
-      <label class="row">تدرّج الألوان (ألوان أقوى) <input id="se-grade" type="checkbox"></label>
-      <label>الوضع
+    <div class="set-scroll">
+      <div class="set-section">الرؤية والتحكم</div>
+      <label class="set-row"><span class="set-label">مسافة الرسم</span><input id="se-rd" type="range" min="2" max="8" step="1"><b class="set-val" id="se-rd-v">6</b></label>
+      <label class="set-row"><span class="set-label">زاوية الرؤية</span><input id="se-fov" type="range" min="60" max="100" step="1"><b class="set-val" id="se-fov-v">75</b></label>
+      <label class="set-row"><span class="set-label">حساسية الماوس</span><input id="se-sens" type="range" min="5" max="40" step="1"><b class="set-val" id="se-sens-v">22</b></label>
+      <div class="set-section">الصوت</div>
+      <label class="set-row"><span class="set-label">صوت المؤثرات</span><input id="se-vol" type="range" min="0" max="100" step="5"><b class="set-val" id="se-vol-v">80</b></label>
+      <label class="set-row"><span class="set-label">صوت المحيط</span><input id="se-music" type="range" min="0" max="100" step="5"><b class="set-val" id="se-music-v">60</b></label>
+      <div class="set-section">اللعب</div>
+      <label class="set-row"><span class="set-label">سرعة تكرار البناء</span><input id="se-repeat" type="range" min="8" max="60" step="2"><b class="set-val" id="se-repeat-v">20</b></label>
+      <label class="set-row"><span class="set-label">طول اليوم (ثواني)</span><input id="se-daylen" type="number" min="60" max="1800" step="30" style="width:96px"></label>
+      <label class="set-row"><span class="set-label">الوضع</span>
         <select id="se-mode">
           <option value="creative">إبداعي</option>
           <option value="survival">بقاء</option>
         </select>
       </label>
+      <div class="set-section">الرسومات</div>
+      <div class="set-grid2">
+      <label class="set-row"><span class="set-label">الواجهة (HUD)</span><input id="se-hud" type="checkbox"></label>
+      <label class="set-row"><span class="set-label">الإحداثيات</span><input id="se-coords" type="checkbox"></label>
+      <label class="set-row"><span class="set-label">الوحوش</span><input id="se-mobs" type="checkbox"></label>
+      <label class="set-row"><span class="set-label">الجزيئات</span><input id="se-particles" type="checkbox"></label>
+      <label class="set-row"><span class="set-label">الطقس (مطر وتلج)</span><input id="se-weather" type="checkbox"></label>
+      <label class="set-row"><span class="set-label">تدرّج الألوان (ألوان أقوى)</span><input id="se-grade" type="checkbox"></label>
+      </div>
     </div>
-    <div id="se-stats" class="se-stats">--</div>
-    <button id="se-close" class="big-btn">تمام</button>
-    <div class="panel-hint">كل الإعدادات بتتحفظ وبتفضل معاك في الزيارة الجاية</div>
+    <div class="set-footer">
+      <div id="se-stats" class="se-stats">--</div>
+      <button id="se-close" class="big-btn">رجوع</button>
+      <div class="panel-hint">كل الإعدادات بتتحفظ وبتفضل معاك في الزيارة الجاية</div>
+    </div>
   </div>
 </div>
 
@@ -3622,14 +3687,60 @@ function requestLock() {
 overlay.addEventListener('click', requestLock);
 canvas.addEventListener('click', requestLock);
 
+// شاشة الإيقاف: بتظهر لما الماوس يتفك بعد ما تكون بدأت اللعب
+let played = false;
+let hintShown = false;               // عرضنا تلميح أول مرة؟                  // بدأنا اللعب فعلاً في الجلسة دي؟
+let settingsReturn = 'menu';         // الإعدادات راجعة منين: menu أو pause
+let savesReturn = 'menu';            // العوالم المحفوظة راجعة منين
+const pauseEl = document.getElementById('pause');
+
+function anyPanelOpen() {
+  const ids = ['settings-panel', 'saves', 'setup', 'craft', 'furnace', 'palette', 'chest', 'death'];
+  for (let i = 0; i < ids.length; i++) {
+    const el = document.getElementById(ids[i]);
+    if (el && !el.classList.contains('hidden')) return true;
+  }
+  return false;
+}
+
+function openPause() {
+  const sub = document.getElementById('pause-sub');
+  if (sub) sub.textContent = (SETTINGS.worldName || 'عالمي') + ' · ' + (SETTINGS.mode === 'creative' ? 'إبداعي' : 'بقاء');
+  pauseEl.classList.remove('hidden');
+  overlay.classList.add('hidden');
+}
+
+function closePause() { pauseEl.classList.add('hidden'); }
+
+document.getElementById('pause-resume').addEventListener('click', function (e) {
+  e.stopPropagation(); closePause(); requestLock();
+});
+document.getElementById('pause-settings').addEventListener('click', function (e) {
+  e.stopPropagation(); settingsReturn = 'pause'; openSettings();
+});
+document.getElementById('pause-saves').addEventListener('click', function (e) {
+  e.stopPropagation(); savesReturn = 'pause'; openSaves();
+});
+document.getElementById('pause-exit').addEventListener('click', function (e) {
+  e.stopPropagation(); saveGame(); closePause(); played = false;
+  overlay.classList.remove('hidden');
+});
+pauseEl.addEventListener('click', function (e) {
+  if (e.target === pauseEl) { closePause(); requestLock(); }
+});
+
 document.addEventListener('pointerlockchange', function () {
   locked = (document.pointerLockElement === canvas);
   if (locked) {
+    played = true;
     overlay.classList.add('hidden');
+    closePause();
+    if (!hintShown) { hintShown = true; showFirstHint(); }
   } else {
-    // لو المخزن مفتوح منعرضش شاشة البداية
-    if (invOpen) {
+    if (invOpen || anyPanelOpen()) {
       overlay.classList.add('hidden');
+    } else if (played && !touchMode) {
+      openPause();
     } else {
       overlay.classList.remove('hidden');
       overlayPlay.textContent = 'اضغط هنا للرجوع للعب';
@@ -3735,6 +3846,9 @@ document.addEventListener('keydown', function (e) {
   }
   // Esc = قفل أي شاشة مفتوحة
   if (e.code === 'Escape') {
+    if (!document.getElementById('settings-panel').classList.contains('hidden')) { closeSettings(); return; }
+    if (!document.getElementById('saves').classList.contains('hidden')) { closeSaves(); return; }
+    if (!pauseEl.classList.contains('hidden')) { closePause(); requestLock(); return; }
     if (paletteOpen) { togglePalette(false); return; }
     if (invOpen) { toggleInventory(false); return; }
     if (craftOpen) { toggleCrafting(false); return; }
@@ -5600,6 +5714,7 @@ function renderSaves() {
 function openSaves() {
   document.getElementById('saves').classList.remove('hidden');
   overlay.classList.add('hidden');
+  closePause();
   if (document.pointerLockElement) document.exitPointerLock();
   saveGame();            // نتأكد إن الحالة الحالية محفوظة قبل ما نعرض القائمة
   renderSaves();
@@ -5607,7 +5722,9 @@ function openSaves() {
 
 function closeSaves() {
   document.getElementById('saves').classList.add('hidden');
-  overlay.classList.remove('hidden');
+  if (savesReturn === 'pause' && played && !touchMode) { openPause(); }
+  else { overlay.classList.remove('hidden'); }
+  savesReturn = 'menu';
 }
 
 function wireSaves() {
@@ -5696,6 +5813,7 @@ function updateStatsReadout() {
 
 function openSettings() {
   const el = document.getElementById('settings-panel');
+  closePause();
   document.getElementById('se-rd').value = String(SETTINGS.renderDistance);
   document.getElementById('se-fov').value = String(SETTINGS.fov);
   document.getElementById('se-sens').value = String(SETTINGS.sensitivity);
@@ -5714,6 +5832,7 @@ function openSettings() {
   updateStatsReadout();
   if (statsTimer) clearInterval(statsTimer);
   statsTimer = setInterval(updateStatsReadout, 500);
+  syncSettingsLabels();
   el.classList.remove('hidden');
   overlay.classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
@@ -5721,16 +5840,29 @@ function openSettings() {
 
 function closeSettings() {
   document.getElementById('settings-panel').classList.add('hidden');
-  overlay.classList.remove('hidden');
+  if (settingsReturn === 'pause' && played && !touchMode) { openPause(); }
+  else { overlay.classList.remove('hidden'); }
+  settingsReturn = 'menu';
   if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
+}
+
+// أرقام الإعدادات اللي جنب كل شريط
+function syncSettingsLabels() {
+  const pairs = [['se-rd', 'se-rd-v'], ['se-fov', 'se-fov-v'], ['se-sens', 'se-sens-v'],
+    ['se-vol', 'se-vol-v'], ['se-music', 'se-music-v'], ['se-repeat', 'se-repeat-v'], ['se-daylen', 'se-daylen-v']];
+  for (let i = 0; i < pairs.length; i++) {
+    const inp = document.getElementById(pairs[i][0]);
+    const out = document.getElementById(pairs[i][1]);
+    if (inp && out) out.textContent = inp.value;
+  }
 }
 
 function wireSettings() {
   function bind(id, fn) {
     const el = document.getElementById(id);
     if (!el) return;
-    el.addEventListener('input', function () { fn(el); applySettings(); });
-    el.addEventListener('change', function () { fn(el); applySettings(); });
+    el.addEventListener('input', function () { fn(el); applySettings(); syncSettingsLabels(); });
+    el.addEventListener('change', function () { fn(el); applySettings(); syncSettingsLabels(); });
   }
   bind('se-rd', function (el) { SETTINGS.renderDistance = parseInt(el.value, 10); streamChunks(true); });
   bind('se-fov', function (el) { SETTINGS.fov = parseInt(el.value, 10); });
@@ -6320,8 +6452,7 @@ function start() {
   wireSaves();
   migrateOldSave();
   applySettings();
-  if (!SETTINGS.setupDone) openSetup();
-  showFirstHint();
+  if (!SETTINGS.setupDone) overlay.classList.remove('hidden');   // أول زيارة: القائمة الرئيسية الأول
   setupTouchControls();
   camera.position.set(player.pos.x, player.pos.y + player.height - EYE_OFFSET, player.pos.z);
   camera.rotation.y = player.yaw;
@@ -6339,6 +6470,8 @@ window.ORIGIN = {
   attemptBreak: attemptBreak, attemptPlace: attemptPlace,
   updatePlayer: updatePlayer, respawn: respawn, saveGame: saveGame, loadGame: loadGame,
   getTarget: function () { return target; },
+  openPause: openPause, closePause: closePause, openSettings: openSettings,
+  markPlayed: function () { played = true; },
   getSelectedBlock: function () { const st = hot[selectedSlot]; return st ? st.id : 0; },
   hot: hot, inv: inv, addItem: addItem, consumeItem: consumeItem, countItem: countItem,
   breakBlockAt: breakBlockAt, toggleInventory: toggleInventory, clickSlot: clickSlot,
