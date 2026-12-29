@@ -1941,7 +1941,7 @@ const REACH = 5;                  // أقصى مسافة للكسر والبنا
 const SAVE_KEY = 'project_origin_browser_v3';   // عالم جديد 1024×1024
 // نسخة توليد العالم: بتزيد كل مرة الخريطة نفسها تتغير (قصر البداية + القرى = 4)
 const WORLD_VERSION = 7;
-const BUILD_TAG = 'r16';
+const BUILD_TAG = 'r17';
 
 /* ---------- 2) رسم التكسشر بالكود ---------- */
 // عشوائية ثابتة (كل مرة نفس الشكل)
@@ -5360,6 +5360,176 @@ function applyMobTint(m) {
   m.mesh.userData.headMat.color.copy(m.mesh.userData.baseHead).multiplyScalar(m.light);
 }
 
+/* =========================================================
+   مباراة كرة على الملعب: فريقين بيلعبوا فعلًا مع الكورة
+   ========================================================= */
+const MATCH = { ready: false, players: [], ball: null, score: [0, 0], resetT: 0, geo: null, hudEl: null };
+const TEAM_DEFS = [
+  { body: 0xd93b3b, head: 0xf0c9a0, legs: 0x2a1a1a },   // الأحمر
+  { body: 0x3b6fd9, head: 0xf0c9a0, legs: 0x1a1a2a }    // الأزرق
+];
+
+function matchGeometry() {
+  const v = villaSpawnPoint();
+  if (!v) return null;
+  const x0 = v.x - 0.5, z0 = v.z + 30.5, y0 = v.y;
+  return { x0: x0, y0: y0, px0: x0 - 32, px1: x0 + 31, pz0: z0 + 36, pz1: z0 + 36 + 127 };
+}
+
+function buildMatchFigure(team) {
+  const t = TEAM_DEFS[team];
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshBasicMaterial({ color: t.body });
+  const headMat = new THREE.MeshBasicMaterial({ color: t.head });
+  const legMat = new THREE.MeshBasicMaterial({ color: t.legs });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.05, 0.42), bodyMat);
+  body.position.y = 1.0;
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), headMat);
+  head.position.y = 1.78;
+  g.add(head);
+  const legGeo = new THREE.BoxGeometry(0.22, 0.62, 0.22);
+  for (let i = 0; i < 2; i++) {
+    const leg = new THREE.Mesh(legGeo, legMat);
+    leg.position.set(i ? 0.18 : -0.18, 0.31, 0);
+    g.add(leg);
+  }
+  return g;
+}
+
+function initMatch() {
+  if (MATCH.ready) return;
+  const p = matchGeometry();
+  if (!p) return;
+  MATCH.geo = p;
+  const midZ = (p.pz0 + p.pz1) / 2;
+  const bm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  scene.add(bm);
+  MATCH.ball = { x: p.x0, y: p.y0 + 0.35, z: midZ, vx: 0, vy: 0, vz: 0, mesh: bm };
+  for (let team = 0; team < 2; team++) {
+    for (let i = 0; i < 5; i++) {
+      const m = buildMatchFigure(team);
+      scene.add(m);
+      MATCH.players.push({ team: team, idx: i, x: 0, z: 0, homeX: 0, homeZ: 0, mesh: m });
+    }
+  }
+  resetMatchPositions();
+  MATCH.ready = true;
+}
+
+function resetMatchPositions() {
+  const p = MATCH.geo;
+  const midZ = (p.pz0 + p.pz1) / 2;
+  for (let i = 0; i < MATCH.players.length; i++) {
+    const pl = MATCH.players[i];
+    const side = pl.team === 0 ? -1 : 1;               // الأحمر في نصه الجنوبي والأزرق الشمالي
+    const col = pl.idx - 2;
+    pl.homeX = p.x0 + col * 11;
+    pl.homeZ = midZ + side * (16 + Math.floor(pl.idx / 2) * 18);
+    pl.x = pl.homeX; pl.z = pl.homeZ;
+    pl.mesh.position.set(pl.x, p.y0, pl.z);
+    pl.mesh.rotation.y = side < 0 ? 0 : Math.PI;
+  }
+  MATCH.ball.x = p.x0; MATCH.ball.z = midZ;
+  MATCH.ball.y = p.y0 + 0.35;
+  MATCH.ball.vx = MATCH.ball.vy = MATCH.ball.vz = 0;
+  MATCH.ball.mesh.position.set(MATCH.ball.x, MATCH.ball.y, MATCH.ball.z);
+}
+
+function matchGoal(team) {
+  MATCH.score[team]++;
+  MATCH.resetT = 1.8;
+}
+
+function updateMatchHud() {
+  if (!MATCH.hudEl) {
+    const el = document.createElement('div');
+    el.id = 'match-hud';
+    el.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:26;' +
+      'font-family:inherit;font-weight:bold;font-size:15px;color:#fff;background:rgba(8,14,22,.74);' +
+      'border:1px solid rgba(120,200,255,.35);border-radius:10px;padding:6px 14px;direction:rtl;';
+    document.body.appendChild(el);
+    MATCH.hudEl = el;
+  }
+  const txt = 'الأحمر ' + MATCH.score[0] + ' — ' + MATCH.score[1] + ' الأزرق';
+  if (MATCH.hudEl.textContent !== txt) MATCH.hudEl.textContent = txt;
+}
+
+function updateMatch(dt) {
+  initMatch();
+  if (!MATCH.ready) return;
+  const p = MATCH.geo, b = MATCH.ball;
+  const midZ = (p.pz0 + p.pz1) / 2;
+
+  if (MATCH.resetT > 0) {
+    MATCH.resetT -= dt;
+    if (MATCH.resetT <= 0) resetMatchPositions();
+  }
+
+  // كل لاعب: أقرب واحد في فريقه بيجري ورا الكورة، والباقي بياخدوا مكان
+  for (let i = 0; i < MATCH.players.length; i++) {
+    const pl = MATCH.players[i];
+    const goalZ = pl.team === 0 ? p.pz1 : p.pz0;        // بيهجم على مرمى الخصم
+    const dBall = Math.hypot(b.x - pl.x, b.z - pl.z);
+    let chaser = null, best = 1e9;
+    for (let j = 0; j < MATCH.players.length; j++) {
+      const o = MATCH.players[j];
+      if (o.team !== pl.team) continue;
+      const d = Math.hypot(b.x - o.x, b.z - o.z);
+      if (d < best) { best = d; chaser = o; }
+    }
+    let tx, tz, speed;
+    if (chaser === pl) {
+      tx = b.x; tz = b.z; speed = 7.2;
+    } else {
+      tx = pl.homeX * 0.55 + b.x * 0.45;
+      tz = pl.homeZ * 0.65 + b.z * 0.35 + (goalZ - midZ) * 0.12;
+      speed = 4.0;
+    }
+    const dx = tx - pl.x, dz = tz - pl.z;
+    const len = Math.hypot(dx, dz) || 1;
+    if (len > 0.5) {
+      pl.x += dx / len * speed * dt;
+      pl.z += dz / len * speed * dt;
+      pl.mesh.rotation.y = Math.atan2(dx, dz);
+    }
+    pl.x = Math.max(p.px0 + 1.2, Math.min(p.px1 - 1.2, pl.x));
+    pl.z = Math.max(p.pz0 + 1.2, Math.min(p.pz1 - 1.2, pl.z));
+    pl.mesh.position.set(pl.x, p.y0, pl.z);
+
+    // لمس الكورة: تسديدة/تمريرة ناحية مرمى الخصم
+    if (dBall < 1.6) {
+      const aimX = p.x0 + (Math.random() - 0.5) * 6;
+      const kx = aimX - b.x, kz = goalZ - b.z;
+      const kl = Math.hypot(kx, kz) || 1;
+      b.vx = kx / kl * 17; b.vz = kz / kl * 17; b.vy = 2.2;
+    }
+  }
+
+  // فيزياء الكورة
+  b.vy -= 18 * dt;
+  b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  if (b.y < p.y0 + 0.31) {
+    b.y = p.y0 + 0.31;
+    b.vy = Math.abs(b.vy) > 1.2 ? -b.vy * 0.45 : 0;
+  }
+  const fr = Math.max(0, 1 - dt * 0.5);
+  b.vx *= fr; b.vz *= fr;
+  if (b.x < p.px0 + 1) { b.x = p.px0 + 1; b.vx = Math.abs(b.vx) * 0.6; }
+  if (b.x > p.px1 - 1) { b.x = p.px1 - 1; b.vx = -Math.abs(b.vx) * 0.6; }
+  const inMouth = Math.abs(b.x - p.x0) < 3.2 && b.y < p.y0 + 3;
+  if (b.z < p.pz0 + 0.7 && inMouth) { matchGoal(1); }
+  else if (b.z > p.pz1 - 0.7 && inMouth) { matchGoal(0); }
+  else {
+    if (b.z < p.pz0 + 1) { b.z = p.pz0 + 1; b.vz = Math.abs(b.vz) * 0.6; }
+    if (b.z > p.pz1 - 1) { b.z = p.pz1 - 1; b.vz = -Math.abs(b.vz) * 0.6; }
+  }
+  b.mesh.position.set(b.x, b.y, b.z);
+  b.mesh.rotation.x += b.vz * dt * 0.4;
+  b.mesh.rotation.z -= b.vx * dt * 0.4;
+  updateMatchHud();
+}
+
 function updateMobs(dt) {
   mobHitCooldown = Math.max(0, mobHitCooldown - dt);
   updateBreeding(dt);
@@ -6726,6 +6896,7 @@ function animate() {
     updateBreath(dt);
     updateHealth(dt);
     updateMobs(dt);
+    updateMatch(dt);
     updateProjectiles(dt);
     updateAmbient(dt);
     updateWeather(dt);
@@ -6900,6 +7071,8 @@ window.ORIGIN = {
   isDead: function () { return dead; },
   respawnPlayer: respawnPlayer,
   mobs: mobs,
+  match: MATCH,
+  updateMatch: updateMatch,
   insideVillaZone: insideVillaZone,
   trySpawnMob: trySpawnMob,
   spawnMob: spawnMob,
