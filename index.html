@@ -171,6 +171,8 @@ html, body {
   background: rgba(255,255,255,.07); color: #eaf2ff; border: 1px solid rgba(255,255,255,.18); }
 .settings-grid label.row { flex-direction: row; align-items: center; justify-content: space-between; }
 .settings-grid input[type=range] { width: 150px; }
+.se-stats { margin-top: 14px; padding: 8px 10px; border-radius: 8px; background: rgba(127,214,255,.08);
+  border: 1px solid rgba(127,214,255,.25); font-size: 11.5px; color: #cfe3ff; text-align: center; direction: ltr; }
 .big-btn { display: block; margin: 16px auto 0; padding: 12px 28px; border-radius: 10px; cursor: pointer;
   font-family: inherit; font-size: 15px; font-weight: bold; background: rgba(127,214,255,.2); color: #eaf2ff;
   border: 1px solid rgba(127,214,255,.6); }
@@ -357,7 +359,7 @@ html, body {
   <div class="panel-box">
     <div class="panel-title">الإعدادات</div>
     <div class="settings-grid">
-      <label class="row">مسافة الرسم <input id="se-rd" type="range" min="2" max="6" step="1"></label>
+      <label class="row">مسافة الرسم <input id="se-rd" type="range" min="2" max="8" step="1"></label>
       <label class="row">زاوية الرؤية <input id="se-fov" type="range" min="60" max="100" step="1"></label>
       <label class="row">حساسية الماوس <input id="se-sens" type="range" min="5" max="40" step="1"></label>
       <label class="row">صوت المؤثرات <input id="se-vol" type="range" min="0" max="100" step="5"></label>
@@ -375,6 +377,7 @@ html, body {
         </select>
       </label>
     </div>
+    <div id="se-stats" class="se-stats">--</div>
     <button id="se-close" class="big-btn">تمام</button>
     <div class="panel-hint">كل الإعدادات بتتحفظ وبتفضل معاك في الزيارة الجاية</div>
   </div>
@@ -409,7 +412,7 @@ html, body {
     <button id="new-world">عالم جديد</button>
     <button id="reset-world">إعادة تعيين العالم</button>
     <div id="settings">
-      <label>مسافة الرسم <input type="range" id="set-rd" min="2" max="6" step="1" value="4"></label>
+      <label>مسافة الرسم <input type="range" id="set-rd" min="2" max="8" step="1" value="6"></label>
       <label>الصوت <input type="checkbox" id="set-sound" checked></label>
       <label>حساسية الماوس <input type="range" id="set-sens" min="5" max="35" step="1" value="22"></label>
     </div>
@@ -983,7 +986,7 @@ const DEFAULT_SETTINGS = {
   mobs: true,
   difficulty: 'normal',       // easy / normal / hard
   dayLength: 420,
-  renderDistance: 4,
+  renderDistance: 5,
   fov: 74,
   sensitivity: 22,
   volume: 0.8,                // المؤثرات
@@ -1616,7 +1619,7 @@ function pumpGenQueue() {
   const w = makeGenWorker();
   if (!w) return;
   let n = 0;
-  while (genQueue.length && genBusy < 4) {
+  while (genQueue.length && genBusy < 6) {
     const j = genQueue.shift();
     w.postMessage({ type: 'gen', cx: j.cx, cz: j.cz });
     genBusy++;
@@ -2229,7 +2232,7 @@ function streamChunks(force) {
     if (!neighborsReady(want[i].cx, want[i].cz)) continue; // مستني الجيران
     buildChunkMesh(want[i].cx, want[i].cz);
     meshedChunks.add(key);
-    if (performance.now() - t0 > 7) break;                // ميزانية 7 مللي في الفريم
+    if (performance.now() - t0 > 9) break;                // ميزانية 9 مللي في الفريم
   }
 
   // نشيل الأجزاء البعيدة (ميش + بيانات) عشان الذاكرة تفضل ثابتة
@@ -3301,12 +3304,13 @@ function toggleInventory(force) {
 }
 
 // HUD: عدد الفريمات والمكان
-let hudTimer = 0, frameCount = 0;
+let hudTimer = 0, frameCount = 0, lastFps = 0;
 function updateHud(dt) {
   frameCount++;
   hudTimer += dt;
   if (hudTimer >= 0.5) {
     const fps = Math.round(frameCount / hudTimer);
+    lastFps = fps;
     document.getElementById('hud-fps').textContent = fps + ' fps';
     const biomeNames = ['سهول', 'صحراء', 'تلج', 'غابة', 'جبال'];
     const bname = biomeNames[biomeAt(Math.floor(player.pos.x), Math.floor(player.pos.z))] || '';
@@ -4838,8 +4842,13 @@ function wireSaves() {
 
 /* ---------- 11.6) الإعدادات وإنشاء العالم والمكتبة الإبداعية ---------- */
 function applySettings() {
-  RENDER_DISTANCE = Math.max(2, Math.min(6, SETTINGS.renderDistance));
+  RENDER_DISTANCE = Math.max(2, Math.min(8, SETTINGS.renderDistance));
   camera.fov = SETTINGS.fov;
+  // الضباب بيتحرك مع مسافة الرسم عشان حافة العالم تفضل مستخبية
+  const far = RENDER_DISTANCE * CHUNK - 2;
+  sharedUniforms.fogFar.value = far;
+  sharedUniforms.fogNear.value = Math.round(far * 0.55);
+  camera.far = far + 24;
   camera.updateProjectionMatrix();
   mouseSens = SETTINGS.sensitivity / 10000;
   DAY_LENGTH = SETTINGS.dayLength;
@@ -4884,6 +4893,16 @@ function applySetup() {
   applySettings();
 }
 
+let statsTimer = null;
+function updateStatsReadout() {
+  const el = document.getElementById('se-stats');
+  if (!el) return;
+  const info = renderer.info.render;
+  el.textContent = 'FPS ' + lastFps + '  ·  chunks ' + meshedChunks.size + '/' + chunks.size +
+    '  ·  draws ' + info.calls + '  ·  tris ' + (info.triangles / 1000).toFixed(0) + 'k' +
+    '  ·  worker ' + workerChunks + '  ·  dist ' + RENDER_DISTANCE;
+}
+
 function openSettings() {
   const el = document.getElementById('settings-panel');
   document.getElementById('se-rd').value = String(SETTINGS.renderDistance);
@@ -4898,6 +4917,9 @@ function openSettings() {
   document.getElementById('se-mobs').checked = !!SETTINGS.mobs;
   document.getElementById('se-particles').checked = !!SETTINGS.particles;
   document.getElementById('se-mode').value = SETTINGS.mode;
+  updateStatsReadout();
+  if (statsTimer) clearInterval(statsTimer);
+  statsTimer = setInterval(updateStatsReadout, 500);
   el.classList.remove('hidden');
   overlay.classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
@@ -4906,6 +4928,7 @@ function openSettings() {
 function closeSettings() {
   document.getElementById('settings-panel').classList.add('hidden');
   overlay.classList.remove('hidden');
+  if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
 }
 
 function wireSettings() {
@@ -5026,7 +5049,7 @@ function animate() {
   sharedUniforms.uTime.value = (sharedUniforms.uTime.value + dt) % 1000;
   updateParticles(dt);
   streamFrame++;
-  if (streamFrame % 3 === 0) streamChunks(false);   // نحمّل/نفضي الأجزاء حوالين اللاعب
+  if (streamFrame % 2 === 0) streamChunks(false);   // نحمّل/نفضي الأجزاء حوالين اللاعب
   flushDirtyChunks();
   renderer.render(scene, camera);
   updateHud(dt);
@@ -5168,6 +5191,10 @@ window.ORIGIN = {
   deleteSlot: deleteSlot,
   exportSlot: exportSlot,
   openSaves: openSaves,
+  updateStatsReadout: updateStatsReadout,
+  fps: function () { return lastFps; },
+  renderDistance: function () { return RENDER_DISTANCE; },
+  fog: function () { return [sharedUniforms.fogNear.value, sharedUniforms.fogFar.value]; },
   applySettings: applySettings,
   openSettings: openSettings,
   openSetup: openSetup,
