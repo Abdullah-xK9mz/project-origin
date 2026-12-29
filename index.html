@@ -106,6 +106,61 @@ html, body {
   background: rgba(10,18,28,.62); color: #eaf2ff; font-family: inherit; font-size: 13px; font-weight: bold; touch-action: none; }
 #touch-buttons button:active { background: rgba(127,214,255,.35); }
 
+/* ---------- 3.9) الصحة والجوع ---------- */
+#stats { position: fixed; left: 12px; bottom: 92px; z-index: 22; display: flex; flex-direction: column; gap: 4px; }
+.pips { display: flex; gap: 3px; direction: ltr; }
+.pip { width: 15px; height: 13px; border-radius: 3px; }
+.pip.heart { background: #e0453e; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.pip.food { background: #d99a2b; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.pip.off { background: rgba(255,255,255,.14); box-shadow: none; }
+.pip.half { opacity: .55; }
+#hurt-flash { position: fixed; inset: 0; background: rgba(190,20,20,.85); opacity: 0; pointer-events: none;
+  z-index: 30; transition: opacity .12s linear; }
+.slot .dur { position: absolute; bottom: 2px; left: 4px; right: 4px; height: 3px; background: rgba(0,0,0,.55); border-radius: 2px; }
+.slot .dur i { display: block; height: 100%; background: #7fd6ff; border-radius: 2px; }
+
+/* ---------- 3.95) شاشات الصناعة والفرن ---------- */
+.panel-screen { position: fixed; inset: 0; z-index: 46; display: flex; align-items: center; justify-content: center;
+  background: rgba(4,8,14,.78); }
+.panel-screen.hidden { display: none; }
+.panel-box { background: rgba(12,20,30,.97); border: 1px solid rgba(120,200,255,.35); border-radius: 14px;
+  padding: 16px 18px; width: min(560px, 92vw); max-height: 80vh; overflow-y: auto; box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+.panel-title { font-size: 15px; color: #7fd6ff; font-weight: bold; margin-bottom: 10px; text-align: center; }
+.panel-hint { margin-top: 10px; font-size: 11px; color: #8fa6bb; text-align: center; }
+#craft-list, #smelt-list { display: flex; flex-direction: column; gap: 6px; }
+.furnace-fuel { font-size: 12px; color: #ffd166; text-align: center; margin-bottom: 4px; }
+.recipe { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 9px; cursor: pointer;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); }
+.recipe:hover { background: rgba(127,214,255,.16); border-color: #ffd166; }
+.recipe.locked { opacity: .38; cursor: default; }
+.recipe.locked:hover { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.14); }
+.recipe .ricon { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; }
+.recipe .ricon canvas { width: 30px; height: 30px; image-rendering: pixelated; }
+.recipe .rname { font-size: 13px; color: #eaf2ff; }
+.recipe .rneed { font-size: 11px; color: #9fb3c8; margin-top: 2px; }
+
+/* ---------- 3.97) الموت وأول تلميح ---------- */
+#death { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center;
+  background: rgba(60,0,0,.72); }
+#death.hidden { display: none; }
+#death .panel-box { text-align: center; }
+.death-title { font-size: 30px; color: #ff6b6b; font-weight: bold; margin-bottom: 8px; }
+#death-cause { font-size: 13px; color: #ffb3b3; margin-bottom: 14px; }
+#respawn-btn, #hint-ok { padding: 10px 20px; border-radius: 9px; cursor: pointer; font-family: inherit; font-size: 14px;
+  background: rgba(127,214,255,.18); color: #eaf2ff; border: 1px solid rgba(127,214,255,.55); }
+#respawn-btn:hover, #hint-ok:hover { background: rgba(127,214,255,.34); }
+#first-hint { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  background: rgba(4,8,14,.82); }
+#first-hint.hidden { display: none; }
+#first-hint ul { margin: 0 0 14px; padding-inline-start: 18px; font-size: 12.5px; line-height: 2; color: #cfe3ff; }
+#first-hint .k { color: #ffd166; font-weight: bold; }
+
+/* ---------- 3.98) الإعدادات في شاشة البداية ---------- */
+#settings { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: #b8ccdf; }
+#settings label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#settings input[type=range] { width: 130px; }
+#settings input[type=checkbox] { width: 16px; height: 16px; }
+
 /* ---------- 4) شاشة البداية ---------- */
 #start-overlay { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 50% 40%, rgba(20,40,60,.85), rgba(4,8,12,.96)); cursor: pointer; }
@@ -140,10 +195,57 @@ html, body {
   <div><span class="k">كليك يمين</span> — وضع بلوك</div>
   <div><span class="k">1 - 9</span> — اختيار البلوك</div>
   <div><span class="k">E</span> — المخزن (36 خانة)</div>
+  <div><span class="k">C</span> — الصناعة (أدوات ومشاعل)</div>
+  <div><span class="k">كليك يمين على الفرن</span> — صهر</div>
   <div><span class="k">Esc</span> — خروج من اللعب</div>
 </div>
 
+<div id="stats">
+  <div id="hearts" class="pips"></div>
+  <div id="hunger-bar" class="pips"></div>
+</div>
+<div id="hurt-flash"></div>
+
 <div id="hotbar"></div>
+
+<div id="crafting" class="panel-screen hidden">
+  <div class="panel-box">
+    <div class="panel-title">الصناعة</div>
+    <div id="craft-list"></div>
+    <div class="panel-hint">اضغط على الوصفة لو معاك مكوناتها · C أو Esc تقفل</div>
+  </div>
+</div>
+
+<div id="furnace" class="panel-screen hidden">
+  <div class="panel-box">
+    <div class="panel-title">الفرن</div>
+    <div id="smelt-list"></div>
+    <div class="panel-hint">كل صهرة بتاخد فحمة واحدة · Esc تقفل</div>
+  </div>
+</div>
+
+<div id="death" class="hidden">
+  <div class="panel-box">
+    <div class="death-title">متت</div>
+    <div id="death-cause"></div>
+    <button id="respawn-btn">ارجع للبداية</button>
+  </div>
+</div>
+
+<div id="first-hint" class="hidden">
+  <div class="panel-box">
+    <div class="panel-title">أهلاً بيك في PROJECT ORIGIN</div>
+    <ul>
+      <li><span class="k">W A S D</span> مشي · <span class="k">Space</span> نطة · <span class="k">Shift</span> جري</li>
+      <li><span class="k">كليك شمال</span> تكسر بلوك أو تضرب وحش · <span class="k">كليك يمين</span> تبني</li>
+      <li><span class="k">1 - 9</span> تختار من الشريط · <span class="k">E</span> المخزن · <span class="k">C</span> الصناعة</li>
+      <li>الشعلة بتضوي الكهوف · الفرن بيصهر الحديد (كليك يمين عليه)</li>
+      <li>الأكل بيرجّع الجوع · لو الجوع خلص الصحة بتنزل</li>
+      <li>بالليل الزومبي بيطلع — خلي بالك</li>
+    </ul>
+    <button id="hint-ok">تمام، يلا نلعب</button>
+  </div>
+</div>
 
 <div id="inventory" class="hidden">
   <div class="inv-panel">
@@ -165,6 +267,7 @@ html, body {
     <button id="btn-break">كسر</button>
     <button id="btn-place">بناء</button>
     <button id="btn-inv">المخزن</button>
+    <button id="btn-craft">صناعة</button>
   </div>
 </div>
 
@@ -174,416 +277,18 @@ html, body {
     <div class="sub">عالم مكعبات في المتصفح</div>
     <div class="play">اضغط هنا للبدء</div>
     <button id="reset-world">إعادة تعيين العالم</button>
+    <div id="settings">
+      <label>مسافة الرسم <input type="range" id="set-rd" min="2" max="6" step="1" value="4"></label>
+      <label>الصوت <input type="checkbox" id="set-sound" checked></label>
+      <label>حساسية الماوس <input type="range" id="set-sens" min="5" max="35" step="1" value="22"></label>
+    </div>
     <div class="hint">W A S D للمشي · الماوس للنظر · كليك شمال يكسر (امسك شوية) · كليك يمين يبني<br>E للمخزن · 1-9 لاختيار البلوك · شغلك بيتحفظ تلقائي في المتصفح<br>
     على الموبايل: الجويستيك شمال · اسحب على الشاشة للنظر · الأزرار يمين</div>
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script>
-/* =========================================================
-   PROJECT ORIGIN — كود اللعبة
-   الأقسام:
-   1) الثوابت وأنواع البلوكات
-   2) رسم التكسشر بالكود (أتلس واحد)
-   3) تخزين العالم وتوليد الأرض
-   4) بناء الميش لكل جزء (chunk)
-   5) اللاعب والحركة والتصادم
-   6) التصويب (raycast) والكسر والبناء
-   7) الماوس والكيبورد
-   8) الواجهة (الهوت بار و HUD)
-   9) الحفظ والتحميل (localStorage)
-   10) الحلقة الرئيسية
-   ========================================================= */
 
-/* ---------- 1) الثوابت ---------- */
-const WORLD_W = 1024, WORLD_D = 1024, WORLD_H = 64;  // العالم 1024×1024 عمود (أكتر من مليون)
-const CHUNK = 16;                                   // كل جزء 16×16 عمود
-const CHUNKS_X = WORLD_W / CHUNK, CHUNKS_Z = WORLD_D / CHUNK;
-const WATER_LEVEL = 19;                             // منسوب سطح الماء
-const RENDER_DISTANCE = 4;                          // نحمّل الأجزاء في دايرة حوالين اللاعب
-
-// أنواع البلوكات (كل نوع له تكسشر مرسوم بالكود)
-const AIR = 0;
-const GRASS = 1, DIRT = 2, STONE = 3, SAND = 4, SANDSTONE = 5, GRAVEL = 6, CLAY = 7,
-      COBBLE = 8, MOSSY_COBBLE = 9, STONE_BRICKS = 10, BEDROCK = 11, OBSIDIAN = 12,
-      SNOW = 13, ICE = 14,
-      COAL_ORE = 15, IRON_ORE = 16, GOLD_ORE = 17, DIAMOND_ORE = 18,
-      OAK_LOG = 19, OAK_PLANKS = 20, OAK_LEAVES = 21,
-      BIRCH_LOG = 22, BIRCH_PLANKS = 23, BIRCH_LEAVES = 24,
-      SPRUCE_LOG = 25, SPRUCE_PLANKS = 26, SPRUCE_LEAVES = 27,
-      BRICKS = 28, GLASS = 29, WATER = 30, LAVA = 31,
-      WOOL_WHITE = 32, WOOL_RED = 33, WOOL_BLUE = 34, WOOL_GREEN = 35,
-      WOOL_YELLOW = 36, WOOL_BLACK = 37, WOOL_ORANGE = 38,
-      CACTUS = 39, TALL_GRASS = 40, FLOWER_RED = 41, FLOWER_YELLOW = 42;
-
-// أنواع الرسم: صلب، ماء، زجاج/تلج (الشفاف بيترسم في باس لوحده)
-const PASS_SOLID = 0, PASS_WATER = 1, PASS_GLASS = 2;
-
-// أرقام التكسشرات في الأتلس (8×8 خانة، كل خانة 16×16 بكسل)
-const T = {
-  GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, SAND: 4,
-  SANDSTONE_SIDE: 5, SANDSTONE_TOP: 6, GRAVEL: 7, CLAY: 8, COBBLE: 9,
-  MOSSY_COBBLE: 10, STONE_BRICKS: 11, BEDROCK: 12, OBSIDIAN: 13, SNOW_TOP: 14,
-  SNOW_SIDE: 15, ICE: 16, COAL: 17, IRON: 18, GOLD: 19,
-  DIAMOND: 20, OAK_LOG_SIDE: 21, OAK_LOG_TOP: 22, OAK_PLANKS: 23, OAK_LEAVES: 24,
-  BIRCH_LOG_SIDE: 25, BIRCH_LOG_TOP: 26, BIRCH_PLANKS: 27, BIRCH_LEAVES: 28, SPRUCE_LOG_SIDE: 29,
-  SPRUCE_LOG_TOP: 30, SPRUCE_PLANKS: 31, SPRUCE_LEAVES: 32, BRICKS: 33, GLASS: 34,
-  WATER: 35, LAVA: 36, WOOL_WHITE: 37, WOOL_RED: 38, WOOL_BLUE: 39,
-  WOOL_GREEN: 40, WOOL_YELLOW: 41, WOOL_BLACK: 42, WOOL_ORANGE: 43,
-  CACTUS_SIDE: 44, CACTUS_TOP: 45, TALL_GRASS: 46, FLOWER_RED: 47, FLOWER_YELLOW: 48
-};
-
-// كل نوع: اسمه + رقم التكسشر للوجه العلوي والجانبي والسفلي + نوع الرسم
-const BLOCK_DEFS = {
-  [GRASS]:        { name: 'عشب',          top: T.GRASS_TOP,  side: T.GRASS_SIDE,  bottom: T.DIRT, pass: PASS_SOLID },
-  [DIRT]:         { name: 'تراب',         top: T.DIRT,  side: T.DIRT,  bottom: T.DIRT, pass: PASS_SOLID },
-  [STONE]:        { name: 'حجر',          top: T.STONE, side: T.STONE, bottom: T.STONE, pass: PASS_SOLID },
-  [SAND]:         { name: 'رمل',          top: T.SAND,  side: T.SAND,  bottom: T.SAND, pass: PASS_SOLID },
-  [SANDSTONE]:    { name: 'حجر رملي',     top: T.SANDSTONE_TOP, side: T.SANDSTONE_SIDE, bottom: T.SANDSTONE_TOP, pass: PASS_SOLID },
-  [GRAVEL]:       { name: 'زلط',          top: T.GRAVEL, side: T.GRAVEL, bottom: T.GRAVEL, pass: PASS_SOLID },
-  [CLAY]:         { name: 'طين',          top: T.CLAY,  side: T.CLAY,  bottom: T.CLAY, pass: PASS_SOLID },
-  [COBBLE]:       { name: 'حجر مرصوف',    top: T.COBBLE, side: T.COBBLE, bottom: T.COBBLE, pass: PASS_SOLID },
-  [MOSSY_COBBLE]: { name: 'مرصوف بطحلب',  top: T.MOSSY_COBBLE, side: T.MOSSY_COBBLE, bottom: T.MOSSY_COBBLE, pass: PASS_SOLID },
-  [STONE_BRICKS]: { name: 'طوب حجري',     top: T.STONE_BRICKS, side: T.STONE_BRICKS, bottom: T.STONE_BRICKS, pass: PASS_SOLID },
-  [BEDROCK]:      { name: 'صخر الأساس',   top: T.BEDROCK, side: T.BEDROCK, bottom: T.BEDROCK, pass: PASS_SOLID },
-  [OBSIDIAN]:     { name: 'أوبسيديان',    top: T.OBSIDIAN, side: T.OBSIDIAN, bottom: T.OBSIDIAN, pass: PASS_SOLID },
-  [SNOW]:         { name: 'تلج مضغوط',    top: T.SNOW_TOP, side: T.SNOW_SIDE, bottom: T.DIRT, pass: PASS_SOLID },
-  [ICE]:          { name: 'تلج شفاف',     top: T.ICE, side: T.ICE, bottom: T.ICE, pass: PASS_GLASS },
-  [COAL_ORE]:     { name: 'خام فحم',      top: T.COAL, side: T.COAL, bottom: T.COAL, pass: PASS_SOLID },
-  [IRON_ORE]:     { name: 'خام حديد',     top: T.IRON, side: T.IRON, bottom: T.IRON, pass: PASS_SOLID },
-  [GOLD_ORE]:     { name: 'خام دهب',      top: T.GOLD, side: T.GOLD, bottom: T.GOLD, pass: PASS_SOLID },
-  [DIAMOND_ORE]:  { name: 'خام ألماس',    top: T.DIAMOND, side: T.DIAMOND, bottom: T.DIAMOND, pass: PASS_SOLID },
-  [OAK_LOG]:      { name: 'جذع بلوط',     top: T.OAK_LOG_TOP, side: T.OAK_LOG_SIDE, bottom: T.OAK_LOG_TOP, pass: PASS_SOLID },
-  [OAK_PLANKS]:   { name: 'ألواح بلوط',   top: T.OAK_PLANKS, side: T.OAK_PLANKS, bottom: T.OAK_PLANKS, pass: PASS_SOLID },
-  [OAK_LEAVES]:   { name: 'ورق بلوط',     top: T.OAK_LEAVES, side: T.OAK_LEAVES, bottom: T.OAK_LEAVES, pass: PASS_SOLID },
-  [BIRCH_LOG]:    { name: 'جذع بيرش',     top: T.BIRCH_LOG_TOP, side: T.BIRCH_LOG_SIDE, bottom: T.BIRCH_LOG_TOP, pass: PASS_SOLID },
-  [BIRCH_PLANKS]: { name: 'ألواح بيرش',   top: T.BIRCH_PLANKS, side: T.BIRCH_PLANKS, bottom: T.BIRCH_PLANKS, pass: PASS_SOLID },
-  [BIRCH_LEAVES]: { name: 'ورق بيرش',     top: T.BIRCH_LEAVES, side: T.BIRCH_LEAVES, bottom: T.BIRCH_LEAVES, pass: PASS_SOLID },
-  [SPRUCE_LOG]:   { name: 'جذع صنوبر',    top: T.SPRUCE_LOG_TOP, side: T.SPRUCE_LOG_SIDE, bottom: T.SPRUCE_LOG_TOP, pass: PASS_SOLID },
-  [SPRUCE_PLANKS]:{ name: 'ألواح صنوبر',  top: T.SPRUCE_PLANKS, side: T.SPRUCE_PLANKS, bottom: T.SPRUCE_PLANKS, pass: PASS_SOLID },
-  [SPRUCE_LEAVES]:{ name: 'ورق صنوبر',    top: T.SPRUCE_LEAVES, side: T.SPRUCE_LEAVES, bottom: T.SPRUCE_LEAVES, pass: PASS_SOLID },
-  [BRICKS]:       { name: 'طوب',          top: T.BRICKS, side: T.BRICKS, bottom: T.BRICKS, pass: PASS_SOLID },
-  [GLASS]:        { name: 'زجاج',         top: T.GLASS, side: T.GLASS, bottom: T.GLASS, pass: PASS_GLASS },
-  [WATER]:        { name: 'مياه',         top: T.WATER, side: T.WATER, bottom: T.WATER, pass: PASS_WATER },
-  [LAVA]:         { name: 'لافا',         top: T.LAVA, side: T.LAVA, bottom: T.LAVA, pass: PASS_SOLID },
-  [WOOL_WHITE]:   { name: 'صوف أبيض',     top: T.WOOL_WHITE, side: T.WOOL_WHITE, bottom: T.WOOL_WHITE, pass: PASS_SOLID },
-  [WOOL_RED]:     { name: 'صوف أحمر',     top: T.WOOL_RED, side: T.WOOL_RED, bottom: T.WOOL_RED, pass: PASS_SOLID },
-  [WOOL_BLUE]:    { name: 'صوف أزرق',     top: T.WOOL_BLUE, side: T.WOOL_BLUE, bottom: T.WOOL_BLUE, pass: PASS_SOLID },
-  [WOOL_GREEN]:   { name: 'صوف أخضر',     top: T.WOOL_GREEN, side: T.WOOL_GREEN, bottom: T.WOOL_GREEN, pass: PASS_SOLID },
-  [WOOL_YELLOW]:  { name: 'صوف أصفر',     top: T.WOOL_YELLOW, side: T.WOOL_YELLOW, bottom: T.WOOL_YELLOW, pass: PASS_SOLID },
-  [WOOL_BLACK]:   { name: 'صوف أسود',     top: T.WOOL_BLACK, side: T.WOOL_BLACK, bottom: T.WOOL_BLACK, pass: PASS_SOLID },
-  [WOOL_ORANGE]:  { name: 'صوف برتقالي',  top: T.WOOL_ORANGE, side: T.WOOL_ORANGE, bottom: T.WOOL_ORANGE, pass: PASS_SOLID },
-  [CACTUS]:       { name: 'صبار',         top: T.CACTUS_TOP, side: T.CACTUS_SIDE, bottom: T.CACTUS_TOP, pass: PASS_SOLID },
-  [TALL_GRASS]:   { name: 'نجيل',         top: T.TALL_GRASS, side: T.TALL_GRASS, bottom: T.TALL_GRASS, pass: PASS_SOLID, plant: true },
-  [FLOWER_RED]:   { name: 'وردة حمرا',    top: T.FLOWER_RED, side: T.FLOWER_RED, bottom: T.FLOWER_RED, pass: PASS_SOLID, plant: true },
-  [FLOWER_YELLOW]:{ name: 'وردة صفرا',    top: T.FLOWER_YELLOW, side: T.FLOWER_YELLOW, bottom: T.FLOWER_YELLOW, pass: PASS_SOLID, plant: true }
-};
-
-// البلوكات اللي في الشريط السفلي أول ما اللعبة تبدأ (9 خانات)
-const HOTBAR = [GRASS, DIRT, STONE, COBBLE, OAK_PLANKS, OAK_LOG, SAND, BRICKS, GLASS];
-// وباقي الأنواع بتبقى في المخزن من الأول
-const START_INVENTORY = [
-  SANDSTONE, GRAVEL, CLAY, MOSSY_COBBLE, STONE_BRICKS, SNOW, ICE, OBSIDIAN,
-  COAL_ORE, IRON_ORE, GOLD_ORE, DIAMOND_ORE, BIRCH_LOG, BIRCH_PLANKS, BIRCH_LEAVES,
-  SPRUCE_LOG, SPRUCE_PLANKS, SPRUCE_LEAVES, OAK_LEAVES, LAVA,
-  WOOL_WHITE, WOOL_RED, WOOL_BLUE, WOOL_GREEN, WOOL_YELLOW, WOOL_BLACK, WOOL_ORANGE, BEDROCK
-];
-
-// أرقام الحركة
-const GRAVITY = 26;
-const PLAYER_HALF = 0.3;          // نصف عرض اللاعب
-const PLAYER_HEIGHT = 1.8;
-const CROUCH_HEIGHT = 1.25;
-const EYE_OFFSET = 0.18;
-const WALK_SPEED = 4.6, SPRINT_SPEED = 7.8, CROUCH_SPEED = 2.2;
-const JUMP_SPEED = 8.6;
-const REACH = 5;                  // أقصى مسافة للكسر والبناء
-const SAVE_KEY = 'project_origin_browser_v3';   // عالم جديد 1024×1024
-
-/* ---------- 2) رسم التكسشر بالكود ---------- */
-// عشوائية ثابتة (كل مرة نفس الشكل)
-function makeRandom(seed) {
-  let s = seed >>> 0;
-  return function () {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
-// تغيير درجة لون: base لون رقمي، factor معامل الإضاءة
-function shadeColor(base, factor) {
-  const r = Math.min(255, Math.max(0, Math.round(((base >> 16) & 255) * factor)));
-  const g = Math.min(255, Math.max(0, Math.round(((base >> 8) & 255) * factor)));
-  const b = Math.min(255, Math.max(0, Math.round((base & 255) * factor)));
-  return 'rgb(' + r + ',' + g + ',' + b + ')';
-}
-
-const ATLAS_COLS = 8, ATLAS_ROWS = 8, TILE_PX = 16;
-
-// نرسم أتلس 8×8 (128×128 بكسل)، كل خانة 16×16 هي تكسشر بلوك، كله بالكود
-function makeAtlas() {
-  const cv = document.createElement('canvas');
-  cv.width = TILE_PX * ATLAS_COLS;
-  cv.height = TILE_PX * ATLAS_ROWS;
-  const ctx = cv.getContext('2d');
-  const rnd = makeRandom(20261229);
-
-  function origin(t) {
-    return { ox: (t % ATLAS_COLS) * TILE_PX, oy: Math.floor(t / ATLAS_COLS) * TILE_PX };
-  }
-
-  function dot(o, x, y, color) {
-    if (x < 0 || x > 15 || y < 0 || y > 15) return;
-    ctx.fillStyle = typeof color === 'number' ? shadeColor(color, 1) : color;
-    ctx.fillRect(o.ox + x, o.oy + y, 1, 1);
-  }
-
-  // تكسشر بنويز: لون أساسي + اختلاف بسيط في كل بكسل
-  function noise(t, base, variation) {
-    const o = origin(t);
-    for (let y = 0; y < TILE_PX; y++) {
-      for (let x = 0; x < TILE_PX; x++) dot(o, x, y, shadeColor(base, 1 + (rnd() - 0.5) * variation));
-    }
-    return o;
-  }
-
-  /* ---- دوال مساعدة للأنواع المتشابهة ---- */
-
-  // ألواح خشب: خطوط أفقية + فاصل رأسي
-  function planks(t, base) {
-    const o = noise(t, base, 0.16);
-    for (let x = 0; x < 16; x++) {
-      dot(o, x, 0, shadeColor(base, 0.72));
-      dot(o, x, 5, shadeColor(base, 0.72));
-      dot(o, x, 10, shadeColor(base, 0.72));
-      dot(o, x, 15, shadeColor(base, 0.72));
-    }
-    for (let y = 0; y < 16; y++) dot(o, 7, y, shadeColor(base, 0.82));
-  }
-
-  // جذع من الجنب: خطوط رأسية
-  function logSide(t, base) {
-    const o = noise(t, base, 0.18);
-    for (let y = 0; y < 16; y++) {
-      dot(o, 2, y, shadeColor(base, 0.7));
-      dot(o, 3, y, shadeColor(base, 0.82));
-      dot(o, 9, y, shadeColor(base, 0.7));
-      dot(o, 14, y, shadeColor(base, 0.78));
-    }
-  }
-
-  // جذع من فوق: حلقات
-  function logTop(t, base) {
-    const o = noise(t, base, 0.14);
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        const d = Math.hypot(x - 7.5, y - 7.5);
-        if (Math.floor(d) % 3 === 0) dot(o, x, y, shadeColor(base, 0.72));
-      }
-    }
-  }
-
-  // ورق شجر: نويز غامق مع خرم
-  function leaves(t, base) {
-    const o = noise(t, base, 0.40);
-    for (let i = 0; i < 46; i++) dot(o, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(base, 0.58));
-  }
-
-  // خام: حجر + بقع لونها لون المعدن
-  function ore(t, blob) {
-    const o = noise(t, 0x8b8b91, 0.20);
-    for (let i = 0; i < 5; i++) {
-      const bx = 1 + Math.floor(rnd() * 11), by = 1 + Math.floor(rnd() * 11);
-      dot(o, bx, by, blob);
-      dot(o, bx + 1, by, blob);
-      dot(o, bx, by + 1, blob);
-      if (rnd() > 0.5) dot(o, bx + 1, by + 1, blob);
-    }
-  }
-
-  // حجر مرصوف: بلوكات صغيرة بألوان مختلفة
-  function cobble(t, base, mossy) {
-    const o = noise(t, base, 0.24);
-    for (let i = 0; i < 13; i++) {
-      const bx = Math.floor(rnd() * 13), by = Math.floor(rnd() * 13);
-      const w = 2 + Math.floor(rnd() * 3), h = 2 + Math.floor(rnd() * 3);
-      const shade = 0.78 + rnd() * 0.45;
-      for (let y = by; y < Math.min(16, by + h); y++) {
-        for (let x = bx; x < Math.min(16, bx + w); x++) dot(o, x, y, shadeColor(base, shade));
-      }
-    }
-    if (mossy) {
-      for (let i = 0; i < 46; i++) dot(o, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x4f8f3a, 1 + (rnd() - 0.5) * 0.35));
-    }
-  }
-
-  // طوب: مربعات مع مونة
-  function brickPattern(t, base, mortar) {
-    const o = noise(t, base, 0.16);
-    for (let x = 0; x < 16; x++) { dot(o, x, 0, mortar); dot(o, x, 8, mortar); }
-    for (let y = 0; y < 16; y++) { dot(o, 0, y, mortar); dot(o, 8, y, mortar); dot(o, 4, y, mortar); dot(o, 12, y, mortar); }
-  }
-
-  // صوف: نويز ناعم + نسيج خفيف
-  function woolTile(t, base) {
-    const o = noise(t, base, 0.10);
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) if ((x + y) % 4 === 0) dot(o, x, y, shadeColor(base, 0.92));
-    }
-  }
-
-  /* ---- الأرض والحجر ---- */
-  noise(T.GRASS_TOP, 0x63a83c, 0.30);
-  const grassSide = noise(T.GRASS_SIDE, 0x8a5a34, 0.26);
-  for (let x = 0; x < 16; x++) {
-    const h = 3 + Math.floor(rnd() * 3);
-    for (let y = 0; y < h; y++) dot(grassSide, x, y, shadeColor(0x63a83c, 1 + (rnd() - 0.5) * 0.3));
-  }
-  noise(T.DIRT, 0x8a5a34, 0.30);
-  const dirtO = origin(T.DIRT);
-  for (let i = 0; i < 18; i++) dot(dirtO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x6b4326, 1.05));
-
-  noise(T.STONE, 0x8b8b91, 0.22);
-  const stoneO = origin(T.STONE);
-  for (let i = 0; i < 14; i++) dot(stoneO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x6f6f75, 1.02));
-
-  noise(T.SAND, 0xdccf92, 0.16);
-
-  // حجر رملي: شرائط أفقية
-  const ssSide = noise(T.SANDSTONE_SIDE, 0xd9c99c, 0.12);
-  for (let x = 0; x < 16; x++) { dot(ssSide, x, 4, shadeColor(0xb8a678, 1.0)); dot(ssSide, x, 11, shadeColor(0xb8a678, 1.0)); }
-  noise(T.SANDSTONE_TOP, 0xe2d4a6, 0.10);
-
-  // زلط: حصى بأحجام مختلفة
-  const gravelO = noise(T.GRAVEL, 0x8d8a86, 0.30);
-  for (let i = 0; i < 30; i++) dot(gravelO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x6e6b67, 1 + (rnd() - 0.5) * 0.4));
-
-  // طين: ناعم مائل للأزرق
-  noise(T.CLAY, 0xa6aab3, 0.08);
-
-  cobble(T.COBBLE, 0x7d7d84, false);
-  cobble(T.MOSSY_COBBLE, 0x7d7d84, true);
-
-  // طوب حجري: مربعات كبيرة
-  const sbO = noise(T.STONE_BRICKS, 0x9a9a9f, 0.14);
-  for (let x = 0; x < 16; x++) { dot(sbO, x, 0, shadeColor(0x6f6f75, 1.0)); dot(sbO, x, 8, shadeColor(0x6f6f75, 1.0)); }
-  for (let y = 0; y < 16; y++) { dot(sbO, 0, y, shadeColor(0x6f6f75, 1.0)); dot(sbO, 8, y, shadeColor(0x6f6f75, 1.0)); }
-
-  // صخر الأساس: غامق جدًا
-  const bedO = noise(T.BEDROCK, 0x4a4a4e, 0.35);
-  for (let i = 0; i < 40; i++) dot(bedO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x2b2b2e, 1.0));
-
-  // أوبسيديان: أسود بلمعة بنفسجي
-  const obsO = noise(T.OBSIDIAN, 0x2a1e3a, 0.30);
-  for (let i = 0; i < 26; i++) dot(obsO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x6b4a9a, 1.0));
-
-  // تلج مضغوط من فوق / من الجنب
-  noise(T.SNOW_TOP, 0xf2f7ff, 0.06);
-  const snowSide = noise(T.SNOW_SIDE, 0x8a5a34, 0.24);
-  for (let x = 0; x < 16; x++) {
-    const h = 4 + Math.floor(rnd() * 2);
-    for (let y = 0; y < h; y++) dot(snowSide, x, y, shadeColor(0xf2f7ff, 1 - rnd() * 0.08));
-  }
-
-  // تلج شفاف
-  const iceO = noise(T.ICE, 0xa8d8f0, 0.10);
-  for (let i = 0; i < 5; i++) {
-    let x = Math.floor(rnd() * 16), y = Math.floor(rnd() * 16);
-    for (let k = 0; k < 6; k++) { dot(iceO, x, y, 0xeaf7ff); x = Math.min(15, x + 1); y = Math.min(15, y + (rnd() > 0.5 ? 1 : 0)); }
-  }
-
-  /* ---- الخامات ---- */
-  ore(T.COAL, '#232327');
-  ore(T.IRON, '#c98a5a');
-  ore(T.GOLD, '#e8c24a');
-  ore(T.DIAMOND, '#5ce0d8');
-
-  /* ---- الخشب بأنواعه ---- */
-  logSide(T.OAK_LOG_SIDE, 0x6d4a28);   logTop(T.OAK_LOG_TOP, 0x8a6238);
-  planks(T.OAK_PLANKS, 0xa97c4a);      leaves(T.OAK_LEAVES, 0x3f7d2a);
-
-  logSide(T.BIRCH_LOG_SIDE, 0xd9d2c2); logTop(T.BIRCH_LOG_TOP, 0xe4dccb);
-  planks(T.BIRCH_PLANKS, 0xc9b487);    leaves(T.BIRCH_LEAVES, 0x6faa4a);
-
-  logSide(T.SPRUCE_LOG_SIDE, 0x4a3320); logTop(T.SPRUCE_LOG_TOP, 0x6b4a2e);
-  planks(T.SPRUCE_PLANKS, 0x6f4f30);    leaves(T.SPRUCE_LEAVES, 0x2c5a2a);
-
-  /* ---- متنوعات ---- */
-  brickPattern(T.BRICKS, 0x9c4b3c, '#c9b7a6');
-
-  const glassO = noise(T.GLASS, 0xcfe8f5, 0.05);
-  for (let i = 0; i < 16; i++) { dot(glassO, i, 0, 0xffffff); dot(glassO, i, 15, 0xffffff); dot(glassO, 0, i, 0xffffff); dot(glassO, 15, i, 0xffffff); }
-  for (let i = 0; i < 4; i++) dot(glassO, 3 + i, 4 + i, 0xffffff);
-
-  const waterO = noise(T.WATER, 0x2f76b5, 0.16);
-  for (let i = 0; i < 9; i++) {
-    const y = Math.floor(rnd() * 16), x0 = Math.floor(rnd() * 12);
-    for (let x = x0; x < Math.min(16, x0 + 5); x++) dot(waterO, x, y, shadeColor(0x69aede, 1.0));
-  }
-
-  // لافا: أحمر غامق مع بقع منوّرة
-  const lavaO = noise(T.LAVA, 0x9c2a10, 0.30);
-  for (let i = 0; i < 34; i++) dot(lavaO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0xff8a2a, 1 + (rnd() - 0.5) * 0.3));
-
-  /* ---- الصوف بألوانه ---- */
-  woolTile(T.WOOL_WHITE, 0xe9e9e9);
-  woolTile(T.WOOL_RED, 0xb3352c);
-  woolTile(T.WOOL_BLUE, 0x3b52b0);
-  woolTile(T.WOOL_GREEN, 0x3f7a34);
-  woolTile(T.WOOL_YELLOW, 0xe0c341);
-  woolTile(T.WOOL_BLACK, 0x2b2b2b);
-  woolTile(T.WOOL_ORANGE, 0xd97a2a);
-
-  // صبار: أخضر بخطوط وشوك
-  const cactusSide = noise(T.CACTUS_SIDE, 0x4f8f3a, 0.18);
-  for (let y = 0; y < 16; y++) { dot(cactusSide, 2, y, shadeColor(0x2f6a24, 1.0)); dot(cactusSide, 13, y, shadeColor(0x2f6a24, 1.0)); }
-  for (let i = 0; i < 10; i++) dot(cactusSide, 5 + Math.floor(rnd() * 6), Math.floor(rnd() * 16), 0xdff0c8);
-  noise(T.CACTUS_TOP, 0x5aa044, 0.14);
-
-  // نجيل طويل (نبات بيتقطع كويس)
-  const grassPlant = { ox: (T.TALL_GRASS % ATLAS_COLS) * TILE_PX, oy: Math.floor(T.TALL_GRASS / ATLAS_COLS) * TILE_PX };
-  for (let i = 0; i < 26; i++) {
-    const x = Math.floor(rnd() * 16);
-    const h = 4 + Math.floor(rnd() * 9);
-    for (let y = 0; y < h; y++) dot(grassPlant, x, 15 - y, shadeColor(0x5f9c34, 1 + (rnd() - 0.5) * 0.35));
-  }
-
-  // وردة حمرا
-  const fr = { ox: (T.FLOWER_RED % ATLAS_COLS) * TILE_PX, oy: Math.floor(T.FLOWER_RED / ATLAS_COLS) * TILE_PX };
-  for (let y = 9; y < 16; y++) dot(fr, 7, y, 0x4f8f3a);
-  for (let y = 4; y < 9; y++) for (let x = 6; x < 10; x++) dot(fr, x, y, (x + y) % 3 === 0 ? 0xc22a2a : 0xe04040);
-
-  // وردة صفرا
-  const fy = { ox: (T.FLOWER_YELLOW % ATLAS_COLS) * TILE_PX, oy: Math.floor(T.FLOWER_YELLOW / ATLAS_COLS) * TILE_PX };
-  for (let y = 9; y < 16; y++) dot(fy, 7, y, 0x4f8f3a);
-  for (let y = 4; y < 9; y++) for (let x = 6; x < 10; x++) dot(fy, x, y, (x + y) % 3 === 0 ? 0xd8b420 : 0xf0d040);
-
-  return cv;
-}
-
-// تحويل رقم التكسشر + إحداثيات داخلية إلى إحداثيات الأتلس
-function tileUV(tile, u, v) {
-  const tx = tile % ATLAS_COLS, ty = Math.floor(tile / ATLAS_COLS);
-  const pad = 0.0015;
-  const su = (tx + pad + u * (1 - 2 * pad)) / ATLAS_COLS;
-  const sv = 1 - (ty + pad + (1 - v) * (1 - 2 * pad)) / ATLAS_ROWS;
-  return [su, sv];
-}
-
-/* ---------- 3) العالم: أجزاء بتتولد من الإحداثيات ---------- */
-// كل جزء (chunk) = 16×16 عمود × ارتفاع العالم، وبيتولّد من إحداثياته بس.
-// يعني لو اللاعب رجع لنفس المكان بعد ما الجزء اتشال من الذاكرة، بيرجع نفسه بالظبط،
-// وتعديلات اللاعب بتتطبق فوق التوليد فبتفضل موجودة.
-
-const chunks = new Map();          // "cx,cz" → { data: Uint8Array, solid, water }
-const edits = new Map();           // تعديلات اللاعب بس: "x,y,z" → نوع البلوك (دي اللي بتتحفظ)
-const editsByChunk = new Map();    // نفس التعديلات مفهرسة بالجزء: "cx,cz" → Map("lx,y,lz" → id)
-
-function chunkKey(cx, cz) { return cx + ',' + cz; }
-function chunkIndex(lx, y, lz) { return (y * CHUNK + lz) * CHUNK + lx; }
-
-/* ---- عشوائية ثابتة من الإحداثيات (نفس العالم كل مرة) ---- */
+<script id="worldgen-src" type="text/plain">
 function hash2(x, z) {
   let h = Math.imul(x | 0, 374761393) + Math.imul(z | 0, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -892,17 +597,554 @@ function generateChunkData(cx, cz) {
     }
   }
 
-  // 5) تعديلات اللاعب بتغلب على التوليد
-  const map = editsByChunk.get(chunkKey(cx, cz));
-  if (map) {
-    map.forEach(function (id, key) {
-      const p = key.split(',');
-      data[chunkIndex(parseInt(p[0], 10), parseInt(p[1], 10), parseInt(p[2], 10))] = id;
-    });
-  }
-
   return { data: data, maxY: maxY };
 }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+/* =========================================================
+   PROJECT ORIGIN — كود اللعبة
+   الأقسام:
+   1) الثوابت وأنواع البلوكات
+   2) رسم التكسشر بالكود (أتلس واحد)
+   3) تخزين العالم وتوليد الأرض
+   4) بناء الميش لكل جزء (chunk)
+   5) اللاعب والحركة والتصادم
+   6) التصويب (raycast) والكسر والبناء
+   7) الماوس والكيبورد
+   8) الواجهة (الهوت بار و HUD)
+   9) الحفظ والتحميل (localStorage)
+   10) الحلقة الرئيسية
+   ========================================================= */
+
+/* ---------- 1) الثوابت ---------- */
+const WORLD_W = 1024, WORLD_D = 1024, WORLD_H = 64;  // العالم 1024×1024 عمود (أكتر من مليون)
+const CHUNK = 16;                                   // كل جزء 16×16 عمود
+const CHUNKS_X = WORLD_W / CHUNK, CHUNKS_Z = WORLD_D / CHUNK;
+const WATER_LEVEL = 19;                             // منسوب سطح الماء
+let RENDER_DISTANCE = 4;                            // نحمّل الأجزاء في دايرة حوالين اللاعب (قابل للتغيير من الإعدادات)
+
+// أنواع البلوكات (كل نوع له تكسشر مرسوم بالكود)
+const AIR = 0;
+const GRASS = 1, DIRT = 2, STONE = 3, SAND = 4, SANDSTONE = 5, GRAVEL = 6, CLAY = 7,
+      COBBLE = 8, MOSSY_COBBLE = 9, STONE_BRICKS = 10, BEDROCK = 11, OBSIDIAN = 12,
+      SNOW = 13, ICE = 14,
+      COAL_ORE = 15, IRON_ORE = 16, GOLD_ORE = 17, DIAMOND_ORE = 18,
+      OAK_LOG = 19, OAK_PLANKS = 20, OAK_LEAVES = 21,
+      BIRCH_LOG = 22, BIRCH_PLANKS = 23, BIRCH_LEAVES = 24,
+      SPRUCE_LOG = 25, SPRUCE_PLANKS = 26, SPRUCE_LEAVES = 27,
+      BRICKS = 28, GLASS = 29, WATER = 30, LAVA = 31,
+      WOOL_WHITE = 32, WOOL_RED = 33, WOOL_BLUE = 34, WOOL_GREEN = 35,
+      WOOL_YELLOW = 36, WOOL_BLACK = 37, WOOL_ORANGE = 38,
+      CACTUS = 39, TALL_GRASS = 40, FLOWER_RED = 41, FLOWER_YELLOW = 42,
+      TORCH = 43, FURNACE = 44;
+
+// أدوات وأغراض مش بلوكات (بتبدأ من 100 عشان منتعارضش مع أرقام البلوكات)
+const ITEM_STICK = 100, ITEM_COAL = 101, ITEM_IRON = 102, ITEM_GOLD = 103, ITEM_DIAMOND = 104,
+      ITEM_APPLE = 105, ITEM_MEAT = 106, ITEM_COOKED = 107,
+      ITEM_PICK_WOOD = 110, ITEM_PICK_STONE = 111, ITEM_PICK_IRON = 112,
+      ITEM_AXE_WOOD = 113, ITEM_AXE_STONE = 114, ITEM_AXE_IRON = 115,
+      ITEM_SHOVEL_WOOD = 116, ITEM_SHOVEL_STONE = 117, ITEM_SHOVEL_IRON = 118,
+      ITEM_SWORD_WOOD = 119, ITEM_SWORD_STONE = 120, ITEM_SWORD_IRON = 121;
+
+// أنواع الرسم: صلب، ماء، زجاج/تلج (الشفاف بيترسم في باس لوحده)
+const PASS_SOLID = 0, PASS_WATER = 1, PASS_GLASS = 2;
+
+// أرقام التكسشرات في الأتلس (8×8 خانة، كل خانة 16×16 بكسل)
+const T = {
+  GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, SAND: 4,
+  SANDSTONE_SIDE: 5, SANDSTONE_TOP: 6, GRAVEL: 7, CLAY: 8, COBBLE: 9,
+  MOSSY_COBBLE: 10, STONE_BRICKS: 11, BEDROCK: 12, OBSIDIAN: 13, SNOW_TOP: 14,
+  SNOW_SIDE: 15, ICE: 16, COAL: 17, IRON: 18, GOLD: 19,
+  DIAMOND: 20, OAK_LOG_SIDE: 21, OAK_LOG_TOP: 22, OAK_PLANKS: 23, OAK_LEAVES: 24,
+  BIRCH_LOG_SIDE: 25, BIRCH_LOG_TOP: 26, BIRCH_PLANKS: 27, BIRCH_LEAVES: 28, SPRUCE_LOG_SIDE: 29,
+  SPRUCE_LOG_TOP: 30, SPRUCE_PLANKS: 31, SPRUCE_LEAVES: 32, BRICKS: 33, GLASS: 34,
+  WATER: 35, LAVA: 36, WOOL_WHITE: 37, WOOL_RED: 38, WOOL_BLUE: 39,
+  WOOL_GREEN: 40, WOOL_YELLOW: 41, WOOL_BLACK: 42, WOOL_ORANGE: 43,
+  CACTUS_SIDE: 44, CACTUS_TOP: 45, TALL_GRASS: 46, FLOWER_RED: 47, FLOWER_YELLOW: 48,
+  TORCH: 49, FURNACE_SIDE: 50, FURNACE_TOP: 51, FURNACE_FRONT: 52
+};
+
+// الأغراض اللي مش بلوكات: اسمها + قد إيه بيتكدّس + بيانات الأداة لو هي أداة
+// type: pick (فأس تعدين) / axe (فأس) / shovel (مجرفة) / sword (سيف)
+// speed: مضاعف سرعة الكسر · dur: عدد الضربات قبل ما تتكسر
+const ITEM_DEFS = {
+  [ITEM_STICK]:  { name: 'عصاية', stack: 64 },
+  [ITEM_COAL]:   { name: 'فحم', stack: 64 },
+  [ITEM_IRON]:   { name: 'حديد', stack: 64 },
+  [ITEM_GOLD]:   { name: 'دهب', stack: 64 },
+  [ITEM_DIAMOND]:{ name: 'ألماس', stack: 64 },
+  [ITEM_APPLE]:  { name: 'تفاحة', stack: 16, food: 6 },
+  [ITEM_MEAT]:   { name: 'لحمة نيّه', stack: 16, food: 3 },
+  [ITEM_COOKED]: { name: 'لحمة مشوية', stack: 16, food: 8 },
+  [ITEM_PICK_WOOD]:  { name: 'فأس خشب', stack: 1, tool: { type: 'pick', speed: 2.0, dur: 60 } },
+  [ITEM_PICK_STONE]: { name: 'فأس حجر', stack: 1, tool: { type: 'pick', speed: 4.0, dur: 132 } },
+  [ITEM_PICK_IRON]:  { name: 'فأس حديد', stack: 1, tool: { type: 'pick', speed: 6.0, dur: 250 } },
+  [ITEM_AXE_WOOD]:   { name: 'بلطة خشب', stack: 1, tool: { type: 'axe', speed: 2.0, dur: 60 } },
+  [ITEM_AXE_STONE]:  { name: 'بلطة حجر', stack: 1, tool: { type: 'axe', speed: 4.0, dur: 132 } },
+  [ITEM_AXE_IRON]:   { name: 'بلطة حديد', stack: 1, tool: { type: 'axe', speed: 6.0, dur: 250 } },
+  [ITEM_SHOVEL_WOOD]:{ name: 'مجرفة خشب', stack: 1, tool: { type: 'shovel', speed: 2.0, dur: 60 } },
+  [ITEM_SHOVEL_STONE]:{ name: 'مجرفة حجر', stack: 1, tool: { type: 'shovel', speed: 4.0, dur: 132 } },
+  [ITEM_SHOVEL_IRON]:{ name: 'مجرفة حديد', stack: 1, tool: { type: 'shovel', speed: 6.0, dur: 250 } },
+  [ITEM_SWORD_WOOD]: { name: 'سيف خشب', stack: 1, tool: { type: 'sword', speed: 1.5, dur: 60 } },
+  [ITEM_SWORD_STONE]:{ name: 'سيف حجر', stack: 1, tool: { type: 'sword', speed: 1.5, dur: 132 } },
+  [ITEM_SWORD_IRON]: { name: 'سيف حديد', stack: 1, tool: { type: 'sword', speed: 1.5, dur: 250 } }
+};
+
+// كل نوع: اسمه + رقم التكسشر للوجه العلوي والجانبي والسفلي + نوع الرسم
+const BLOCK_DEFS = {
+  [GRASS]:        { name: 'عشب',          top: T.GRASS_TOP,  side: T.GRASS_SIDE,  bottom: T.DIRT, pass: PASS_SOLID },
+  [DIRT]:         { name: 'تراب',         top: T.DIRT,  side: T.DIRT,  bottom: T.DIRT, pass: PASS_SOLID },
+  [STONE]:        { name: 'حجر',          top: T.STONE, side: T.STONE, bottom: T.STONE, pass: PASS_SOLID },
+  [SAND]:         { name: 'رمل',          top: T.SAND,  side: T.SAND,  bottom: T.SAND, pass: PASS_SOLID },
+  [SANDSTONE]:    { name: 'حجر رملي',     top: T.SANDSTONE_TOP, side: T.SANDSTONE_SIDE, bottom: T.SANDSTONE_TOP, pass: PASS_SOLID },
+  [GRAVEL]:       { name: 'زلط',          top: T.GRAVEL, side: T.GRAVEL, bottom: T.GRAVEL, pass: PASS_SOLID },
+  [CLAY]:         { name: 'طين',          top: T.CLAY,  side: T.CLAY,  bottom: T.CLAY, pass: PASS_SOLID },
+  [COBBLE]:       { name: 'حجر مرصوف',    top: T.COBBLE, side: T.COBBLE, bottom: T.COBBLE, pass: PASS_SOLID },
+  [MOSSY_COBBLE]: { name: 'مرصوف بطحلب',  top: T.MOSSY_COBBLE, side: T.MOSSY_COBBLE, bottom: T.MOSSY_COBBLE, pass: PASS_SOLID },
+  [STONE_BRICKS]: { name: 'طوب حجري',     top: T.STONE_BRICKS, side: T.STONE_BRICKS, bottom: T.STONE_BRICKS, pass: PASS_SOLID },
+  [BEDROCK]:      { name: 'صخر الأساس',   top: T.BEDROCK, side: T.BEDROCK, bottom: T.BEDROCK, pass: PASS_SOLID },
+  [OBSIDIAN]:     { name: 'أوبسيديان',    top: T.OBSIDIAN, side: T.OBSIDIAN, bottom: T.OBSIDIAN, pass: PASS_SOLID },
+  [SNOW]:         { name: 'تلج مضغوط',    top: T.SNOW_TOP, side: T.SNOW_SIDE, bottom: T.DIRT, pass: PASS_SOLID },
+  [ICE]:          { name: 'تلج شفاف',     top: T.ICE, side: T.ICE, bottom: T.ICE, pass: PASS_GLASS },
+  [COAL_ORE]:     { name: 'خام فحم',      top: T.COAL, side: T.COAL, bottom: T.COAL, pass: PASS_SOLID },
+  [IRON_ORE]:     { name: 'خام حديد',     top: T.IRON, side: T.IRON, bottom: T.IRON, pass: PASS_SOLID },
+  [GOLD_ORE]:     { name: 'خام دهب',      top: T.GOLD, side: T.GOLD, bottom: T.GOLD, pass: PASS_SOLID },
+  [DIAMOND_ORE]:  { name: 'خام ألماس',    top: T.DIAMOND, side: T.DIAMOND, bottom: T.DIAMOND, pass: PASS_SOLID },
+  [OAK_LOG]:      { name: 'جذع بلوط',     top: T.OAK_LOG_TOP, side: T.OAK_LOG_SIDE, bottom: T.OAK_LOG_TOP, pass: PASS_SOLID },
+  [OAK_PLANKS]:   { name: 'ألواح بلوط',   top: T.OAK_PLANKS, side: T.OAK_PLANKS, bottom: T.OAK_PLANKS, pass: PASS_SOLID },
+  [OAK_LEAVES]:   { name: 'ورق بلوط',     top: T.OAK_LEAVES, side: T.OAK_LEAVES, bottom: T.OAK_LEAVES, pass: PASS_SOLID },
+  [BIRCH_LOG]:    { name: 'جذع بيرش',     top: T.BIRCH_LOG_TOP, side: T.BIRCH_LOG_SIDE, bottom: T.BIRCH_LOG_TOP, pass: PASS_SOLID },
+  [BIRCH_PLANKS]: { name: 'ألواح بيرش',   top: T.BIRCH_PLANKS, side: T.BIRCH_PLANKS, bottom: T.BIRCH_PLANKS, pass: PASS_SOLID },
+  [BIRCH_LEAVES]: { name: 'ورق بيرش',     top: T.BIRCH_LEAVES, side: T.BIRCH_LEAVES, bottom: T.BIRCH_LEAVES, pass: PASS_SOLID },
+  [SPRUCE_LOG]:   { name: 'جذع صنوبر',    top: T.SPRUCE_LOG_TOP, side: T.SPRUCE_LOG_SIDE, bottom: T.SPRUCE_LOG_TOP, pass: PASS_SOLID },
+  [SPRUCE_PLANKS]:{ name: 'ألواح صنوبر',  top: T.SPRUCE_PLANKS, side: T.SPRUCE_PLANKS, bottom: T.SPRUCE_PLANKS, pass: PASS_SOLID },
+  [SPRUCE_LEAVES]:{ name: 'ورق صنوبر',    top: T.SPRUCE_LEAVES, side: T.SPRUCE_LEAVES, bottom: T.SPRUCE_LEAVES, pass: PASS_SOLID },
+  [BRICKS]:       { name: 'طوب',          top: T.BRICKS, side: T.BRICKS, bottom: T.BRICKS, pass: PASS_SOLID },
+  [GLASS]:        { name: 'زجاج',         top: T.GLASS, side: T.GLASS, bottom: T.GLASS, pass: PASS_GLASS },
+  [WATER]:        { name: 'مياه',         top: T.WATER, side: T.WATER, bottom: T.WATER, pass: PASS_WATER },
+  [LAVA]:         { name: 'لافا',         top: T.LAVA, side: T.LAVA, bottom: T.LAVA, pass: PASS_SOLID },
+  [WOOL_WHITE]:   { name: 'صوف أبيض',     top: T.WOOL_WHITE, side: T.WOOL_WHITE, bottom: T.WOOL_WHITE, pass: PASS_SOLID },
+  [WOOL_RED]:     { name: 'صوف أحمر',     top: T.WOOL_RED, side: T.WOOL_RED, bottom: T.WOOL_RED, pass: PASS_SOLID },
+  [WOOL_BLUE]:    { name: 'صوف أزرق',     top: T.WOOL_BLUE, side: T.WOOL_BLUE, bottom: T.WOOL_BLUE, pass: PASS_SOLID },
+  [WOOL_GREEN]:   { name: 'صوف أخضر',     top: T.WOOL_GREEN, side: T.WOOL_GREEN, bottom: T.WOOL_GREEN, pass: PASS_SOLID },
+  [WOOL_YELLOW]:  { name: 'صوف أصفر',     top: T.WOOL_YELLOW, side: T.WOOL_YELLOW, bottom: T.WOOL_YELLOW, pass: PASS_SOLID },
+  [WOOL_BLACK]:   { name: 'صوف أسود',     top: T.WOOL_BLACK, side: T.WOOL_BLACK, bottom: T.WOOL_BLACK, pass: PASS_SOLID },
+  [WOOL_ORANGE]:  { name: 'صوف برتقالي',  top: T.WOOL_ORANGE, side: T.WOOL_ORANGE, bottom: T.WOOL_ORANGE, pass: PASS_SOLID },
+  [CACTUS]:       { name: 'صبار',         top: T.CACTUS_TOP, side: T.CACTUS_SIDE, bottom: T.CACTUS_TOP, pass: PASS_SOLID },
+  [TALL_GRASS]:   { name: 'نجيل',         top: T.TALL_GRASS, side: T.TALL_GRASS, bottom: T.TALL_GRASS, pass: PASS_SOLID, plant: true, nonSolid: true },
+  [FLOWER_RED]:   { name: 'وردة حمرا',    top: T.FLOWER_RED, side: T.FLOWER_RED, bottom: T.FLOWER_RED, pass: PASS_SOLID, plant: true, nonSolid: true },
+  [FLOWER_YELLOW]:{ name: 'وردة صفرا',    top: T.FLOWER_YELLOW, side: T.FLOWER_YELLOW, bottom: T.FLOWER_YELLOW, pass: PASS_SOLID, plant: true, nonSolid: true },
+  [TORCH]:        { name: 'شعلة',          top: T.TORCH, side: T.TORCH, bottom: T.TORCH, pass: PASS_SOLID,
+                    cross: true, light: 14, nonSolid: true },
+  [FURNACE]:      { name: 'فرن',           top: T.FURNACE_TOP, side: T.FURNACE_SIDE, bottom: T.FURNACE_TOP,
+                    front: T.FURNACE_FRONT, pass: PASS_SOLID }
+};
+
+// البلوكات اللي في الشريط السفلي أول ما اللعبة تبدأ (9 خانات)
+const HOTBAR = [GRASS, DIRT, STONE, COBBLE, OAK_PLANKS, OAK_LOG, TORCH, FURNACE, GLASS];
+// وباقي الأنواع بتبقى في المخزن من الأول
+const START_INVENTORY = [
+  SANDSTONE, GRAVEL, CLAY, MOSSY_COBBLE, STONE_BRICKS, SNOW, ICE, OBSIDIAN,
+  COAL_ORE, IRON_ORE, GOLD_ORE, DIAMOND_ORE, BIRCH_LOG, BIRCH_PLANKS, BIRCH_LEAVES,
+  SPRUCE_LOG, SPRUCE_PLANKS, SPRUCE_LEAVES, OAK_LEAVES, LAVA,
+  WOOL_WHITE, WOOL_RED, WOOL_BLUE, WOOL_GREEN, WOOL_YELLOW, WOOL_BLACK, WOOL_ORANGE, BEDROCK,
+  SAND, GRAVEL, CACTUS
+];
+
+// أرقام الحركة
+const GRAVITY = 26;
+const PLAYER_HALF = 0.3;          // نصف عرض اللاعب
+const PLAYER_HEIGHT = 1.8;
+const CROUCH_HEIGHT = 1.25;
+const EYE_OFFSET = 0.18;
+const WALK_SPEED = 4.6, SPRINT_SPEED = 7.8, CROUCH_SPEED = 2.2;
+const JUMP_SPEED = 8.6;
+const REACH = 5;                  // أقصى مسافة للكسر والبناء
+const SAVE_KEY = 'project_origin_browser_v3';   // عالم جديد 1024×1024
+
+/* ---------- 2) رسم التكسشر بالكود ---------- */
+// عشوائية ثابتة (كل مرة نفس الشكل)
+function makeRandom(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// تغيير درجة لون: base لون رقمي، factor معامل الإضاءة
+function shadeColor(base, factor) {
+  const r = Math.min(255, Math.max(0, Math.round(((base >> 16) & 255) * factor)));
+  const g = Math.min(255, Math.max(0, Math.round(((base >> 8) & 255) * factor)));
+  const b = Math.min(255, Math.max(0, Math.round((base & 255) * factor)));
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+
+const ATLAS_COLS = 8, ATLAS_ROWS = 8, TILE_PX = 16;
+
+// نرسم أتلس 8×8 (128×128 بكسل)، كل خانة 16×16 هي تكسشر بلوك، كله بالكود
+function makeAtlas() {
+  const cv = document.createElement('canvas');
+  cv.width = TILE_PX * ATLAS_COLS;
+  cv.height = TILE_PX * ATLAS_ROWS;
+  const ctx = cv.getContext('2d');
+  const rnd = makeRandom(20261229);
+
+  function origin(t) {
+    return { ox: (t % ATLAS_COLS) * TILE_PX, oy: Math.floor(t / ATLAS_COLS) * TILE_PX };
+  }
+
+  function dot(o, x, y, color) {
+    if (x < 0 || x > 15 || y < 0 || y > 15) return;
+    ctx.fillStyle = typeof color === 'number' ? shadeColor(color, 1) : color;
+    ctx.fillRect(o.ox + x, o.oy + y, 1, 1);
+  }
+
+  // تكسشر بنويز: لون أساسي + اختلاف بسيط في كل بكسل
+  function noise(t, base, variation) {
+    const o = origin(t);
+    for (let y = 0; y < TILE_PX; y++) {
+      for (let x = 0; x < TILE_PX; x++) dot(o, x, y, shadeColor(base, 1 + (rnd() - 0.5) * variation));
+    }
+    return o;
+  }
+
+  /* ---- دوال مساعدة للأنواع المتشابهة ---- */
+
+  // ألواح خشب: خطوط أفقية + فاصل رأسي
+  function planks(t, base) {
+    const o = noise(t, base, 0.16);
+    for (let x = 0; x < 16; x++) {
+      dot(o, x, 0, shadeColor(base, 0.72));
+      dot(o, x, 5, shadeColor(base, 0.72));
+      dot(o, x, 10, shadeColor(base, 0.72));
+      dot(o, x, 15, shadeColor(base, 0.72));
+    }
+    for (let y = 0; y < 16; y++) dot(o, 7, y, shadeColor(base, 0.82));
+  }
+
+  // جذع من الجنب: خطوط رأسية
+  function logSide(t, base) {
+    const o = noise(t, base, 0.18);
+    for (let y = 0; y < 16; y++) {
+      dot(o, 2, y, shadeColor(base, 0.7));
+      dot(o, 3, y, shadeColor(base, 0.82));
+      dot(o, 9, y, shadeColor(base, 0.7));
+      dot(o, 14, y, shadeColor(base, 0.78));
+    }
+  }
+
+  // جذع من فوق: حلقات
+  function logTop(t, base) {
+    const o = noise(t, base, 0.14);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const d = Math.hypot(x - 7.5, y - 7.5);
+        if (Math.floor(d) % 3 === 0) dot(o, x, y, shadeColor(base, 0.72));
+      }
+    }
+  }
+
+  // ورق شجر: نويز غامق مع خرم
+  function leaves(t, base) {
+    const o = noise(t, base, 0.40);
+    for (let i = 0; i < 46; i++) dot(o, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(base, 0.58));
+  }
+
+  // خام: حجر + بقع لونها لون المعدن
+  function ore(t, blob) {
+    const o = noise(t, 0x8b8b91, 0.20);
+    for (let i = 0; i < 5; i++) {
+      const bx = 1 + Math.floor(rnd() * 11), by = 1 + Math.floor(rnd() * 11);
+      dot(o, bx, by, blob);
+      dot(o, bx + 1, by, blob);
+      dot(o, bx, by + 1, blob);
+      if (rnd() > 0.5) dot(o, bx + 1, by + 1, blob);
+    }
+  }
+
+  // حجر مرصوف: بلوكات صغيرة بألوان مختلفة
+  function cobble(t, base, mossy) {
+    const o = noise(t, base, 0.24);
+    for (let i = 0; i < 13; i++) {
+      const bx = Math.floor(rnd() * 13), by = Math.floor(rnd() * 13);
+      const w = 2 + Math.floor(rnd() * 3), h = 2 + Math.floor(rnd() * 3);
+      const shade = 0.78 + rnd() * 0.45;
+      for (let y = by; y < Math.min(16, by + h); y++) {
+        for (let x = bx; x < Math.min(16, bx + w); x++) dot(o, x, y, shadeColor(base, shade));
+      }
+    }
+    if (mossy) {
+      for (let i = 0; i < 46; i++) dot(o, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x4f8f3a, 1 + (rnd() - 0.5) * 0.35));
+    }
+  }
+
+  // طوب: مربعات مع مونة
+  function brickPattern(t, base, mortar) {
+    const o = noise(t, base, 0.16);
+    for (let x = 0; x < 16; x++) { dot(o, x, 0, mortar); dot(o, x, 8, mortar); }
+    for (let y = 0; y < 16; y++) { dot(o, 0, y, mortar); dot(o, 8, y, mortar); dot(o, 4, y, mortar); dot(o, 12, y, mortar); }
+  }
+
+  // صوف: نويز ناعم + نسيج خفيف
+  function woolTile(t, base) {
+    const o = noise(t, base, 0.10);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) if ((x + y) % 4 === 0) dot(o, x, y, shadeColor(base, 0.92));
+    }
+  }
+
+  /* ---- الأرض والحجر ---- */
+  noise(T.GRASS_TOP, 0x63a83c, 0.30);
+  const grassSide = noise(T.GRASS_SIDE, 0x8a5a34, 0.26);
+  for (let x = 0; x < 16; x++) {
+    const h = 3 + Math.floor(rnd() * 3);
+    for (let y = 0; y < h; y++) dot(grassSide, x, y, shadeColor(0x63a83c, 1 + (rnd() - 0.5) * 0.3));
+  }
+  noise(T.DIRT, 0x8a5a34, 0.30);
+  const dirtO = origin(T.DIRT);
+  for (let i = 0; i < 18; i++) dot(dirtO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x6b4326, 1.05));
+
+  noise(T.STONE, 0x8b8b91, 0.22);
+  const stoneO = origin(T.STONE);
+  for (let i = 0; i < 14; i++) dot(stoneO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x6f6f75, 1.02));
+
+  noise(T.SAND, 0xdccf92, 0.16);
+
+  // حجر رملي: شرائط أفقية
+  const ssSide = noise(T.SANDSTONE_SIDE, 0xd9c99c, 0.12);
+  for (let x = 0; x < 16; x++) { dot(ssSide, x, 4, shadeColor(0xb8a678, 1.0)); dot(ssSide, x, 11, shadeColor(0xb8a678, 1.0)); }
+  noise(T.SANDSTONE_TOP, 0xe2d4a6, 0.10);
+
+  // زلط: حصى بأحجام مختلفة
+  const gravelO = noise(T.GRAVEL, 0x8d8a86, 0.30);
+  for (let i = 0; i < 30; i++) dot(gravelO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x6e6b67, 1 + (rnd() - 0.5) * 0.4));
+
+  // طين: ناعم مائل للأزرق
+  noise(T.CLAY, 0xa6aab3, 0.08);
+
+  cobble(T.COBBLE, 0x7d7d84, false);
+  cobble(T.MOSSY_COBBLE, 0x7d7d84, true);
+
+  // طوب حجري: مربعات كبيرة
+  const sbO = noise(T.STONE_BRICKS, 0x9a9a9f, 0.14);
+  for (let x = 0; x < 16; x++) { dot(sbO, x, 0, shadeColor(0x6f6f75, 1.0)); dot(sbO, x, 8, shadeColor(0x6f6f75, 1.0)); }
+  for (let y = 0; y < 16; y++) { dot(sbO, 0, y, shadeColor(0x6f6f75, 1.0)); dot(sbO, 8, y, shadeColor(0x6f6f75, 1.0)); }
+
+  // صخر الأساس: غامق جدًا
+  const bedO = noise(T.BEDROCK, 0x4a4a4e, 0.35);
+  for (let i = 0; i < 40; i++) dot(bedO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x2b2b2e, 1.0));
+
+  // أوبسيديان: أسود بلمعة بنفسجي
+  const obsO = noise(T.OBSIDIAN, 0x2a1e3a, 0.30);
+  for (let i = 0; i < 26; i++) dot(obsO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0x6b4a9a, 1.0));
+
+  // تلج مضغوط من فوق / من الجنب
+  noise(T.SNOW_TOP, 0xf2f7ff, 0.06);
+  const snowSide = noise(T.SNOW_SIDE, 0x8a5a34, 0.24);
+  for (let x = 0; x < 16; x++) {
+    const h = 4 + Math.floor(rnd() * 2);
+    for (let y = 0; y < h; y++) dot(snowSide, x, y, shadeColor(0xf2f7ff, 1 - rnd() * 0.08));
+  }
+
+  // تلج شفاف
+  const iceO = noise(T.ICE, 0xa8d8f0, 0.10);
+  for (let i = 0; i < 5; i++) {
+    let x = Math.floor(rnd() * 16), y = Math.floor(rnd() * 16);
+    for (let k = 0; k < 6; k++) { dot(iceO, x, y, 0xeaf7ff); x = Math.min(15, x + 1); y = Math.min(15, y + (rnd() > 0.5 ? 1 : 0)); }
+  }
+
+  /* ---- الخامات ---- */
+  ore(T.COAL, '#232327');
+  ore(T.IRON, '#c98a5a');
+  ore(T.GOLD, '#e8c24a');
+  ore(T.DIAMOND, '#5ce0d8');
+
+  /* ---- الخشب بأنواعه ---- */
+  logSide(T.OAK_LOG_SIDE, 0x6d4a28);   logTop(T.OAK_LOG_TOP, 0x8a6238);
+  planks(T.OAK_PLANKS, 0xa97c4a);      leaves(T.OAK_LEAVES, 0x3f7d2a);
+
+  logSide(T.BIRCH_LOG_SIDE, 0xd9d2c2); logTop(T.BIRCH_LOG_TOP, 0xe4dccb);
+  planks(T.BIRCH_PLANKS, 0xc9b487);    leaves(T.BIRCH_LEAVES, 0x6faa4a);
+
+  logSide(T.SPRUCE_LOG_SIDE, 0x4a3320); logTop(T.SPRUCE_LOG_TOP, 0x6b4a2e);
+  planks(T.SPRUCE_PLANKS, 0x6f4f30);    leaves(T.SPRUCE_LEAVES, 0x2c5a2a);
+
+  /* ---- متنوعات ---- */
+  brickPattern(T.BRICKS, 0x9c4b3c, '#c9b7a6');
+
+  const glassO = noise(T.GLASS, 0xcfe8f5, 0.05);
+  for (let i = 0; i < 16; i++) { dot(glassO, i, 0, 0xffffff); dot(glassO, i, 15, 0xffffff); dot(glassO, 0, i, 0xffffff); dot(glassO, 15, i, 0xffffff); }
+  for (let i = 0; i < 4; i++) dot(glassO, 3 + i, 4 + i, 0xffffff);
+
+  const waterO = noise(T.WATER, 0x2f76b5, 0.16);
+  for (let i = 0; i < 9; i++) {
+    const y = Math.floor(rnd() * 16), x0 = Math.floor(rnd() * 12);
+    for (let x = x0; x < Math.min(16, x0 + 5); x++) dot(waterO, x, y, shadeColor(0x69aede, 1.0));
+  }
+
+  // لافا: أحمر غامق مع بقع منوّرة
+  const lavaO = noise(T.LAVA, 0x9c2a10, 0.30);
+  for (let i = 0; i < 34; i++) dot(lavaO, Math.floor(rnd() * 16), Math.floor(rnd() * 16), shadeColor(0xff8a2a, 1 + (rnd() - 0.5) * 0.3));
+
+  /* ---- الصوف بألوانه ---- */
+  woolTile(T.WOOL_WHITE, 0xe9e9e9);
+  woolTile(T.WOOL_RED, 0xb3352c);
+  woolTile(T.WOOL_BLUE, 0x3b52b0);
+  woolTile(T.WOOL_GREEN, 0x3f7a34);
+  woolTile(T.WOOL_YELLOW, 0xe0c341);
+  woolTile(T.WOOL_BLACK, 0x2b2b2b);
+  woolTile(T.WOOL_ORANGE, 0xd97a2a);
+
+  // صبار: أخضر بخطوط وشوك
+  const cactusSide = noise(T.CACTUS_SIDE, 0x4f8f3a, 0.18);
+  for (let y = 0; y < 16; y++) { dot(cactusSide, 2, y, shadeColor(0x2f6a24, 1.0)); dot(cactusSide, 13, y, shadeColor(0x2f6a24, 1.0)); }
+  for (let i = 0; i < 10; i++) dot(cactusSide, 5 + Math.floor(rnd() * 6), Math.floor(rnd() * 16), 0xdff0c8);
+  noise(T.CACTUS_TOP, 0x5aa044, 0.14);
+
+  // نجيل طويل (نبات بيتقطع كويس)
+  const grassPlant = { ox: (T.TALL_GRASS % ATLAS_COLS) * TILE_PX, oy: Math.floor(T.TALL_GRASS / ATLAS_COLS) * TILE_PX };
+  for (let i = 0; i < 26; i++) {
+    const x = Math.floor(rnd() * 16);
+    const h = 4 + Math.floor(rnd() * 9);
+    for (let y = 0; y < h; y++) dot(grassPlant, x, 15 - y, shadeColor(0x5f9c34, 1 + (rnd() - 0.5) * 0.35));
+  }
+
+  // وردة حمرا
+  const fr = { ox: (T.FLOWER_RED % ATLAS_COLS) * TILE_PX, oy: Math.floor(T.FLOWER_RED / ATLAS_COLS) * TILE_PX };
+  for (let y = 9; y < 16; y++) dot(fr, 7, y, 0x4f8f3a);
+  for (let y = 4; y < 9; y++) for (let x = 6; x < 10; x++) dot(fr, x, y, (x + y) % 3 === 0 ? 0xc22a2a : 0xe04040);
+
+  // وردة صفرا
+  const fy = { ox: (T.FLOWER_YELLOW % ATLAS_COLS) * TILE_PX, oy: Math.floor(T.FLOWER_YELLOW / ATLAS_COLS) * TILE_PX };
+  for (let y = 9; y < 16; y++) dot(fy, 7, y, 0x4f8f3a);
+  for (let y = 4; y < 9; y++) for (let x = 6; x < 10; x++) dot(fy, x, y, (x + y) % 3 === 0 ? 0xd8b420 : 0xf0d040);
+
+  // شعلة: عصاية خشب + لهب مضيء في الآخر (خلفية شفافة عشان تترسم كصليب)
+  const torch = { ox: (T.TORCH % ATLAS_COLS) * TILE_PX, oy: Math.floor(T.TORCH / ATLAS_COLS) * TILE_PX };
+  for (let y = 7; y < 16; y++) { dot(torch, 7, y, 0x6b4a2a); dot(torch, 8, y, 0x543a20); }
+  for (let y = 3; y < 7; y++) {
+    dot(torch, 7, y, y < 5 ? 0xffd166 : 0xff9a3c);
+    dot(torch, 8, y, y < 5 ? 0xffe89a : 0xffb85c);
+  }
+  dot(torch, 7, 2, 0xfff3c4); dot(torch, 8, 2, 0xfff3c4);
+
+  // فرن: حجر رمادي + فتحة النار قدام
+  noise(T.FURNACE_SIDE, 0x7c7c84, 0.16);
+  noise(T.FURNACE_TOP, 0x8a8a92, 0.14);
+  const fTop = origin(T.FURNACE_TOP);
+  for (let y = 5; y < 11; y++) for (let x = 5; x < 11; x++) dot(fTop, x, y, 0x5a5a62);
+  noise(T.FURNACE_FRONT, 0x7c7c84, 0.16);
+  const fFront = origin(T.FURNACE_FRONT);
+  for (let y = 6; y < 13; y++) for (let x = 4; x < 12; x++) dot(fFront, x, y, 0x2a2a2e);
+  for (let y = 10; y < 13; y++) for (let x = 5; x < 11; x++) dot(fFront, x, y, (x + y) % 3 === 0 ? 0xff8a2a : 0xffc04a);
+
+  return cv;
+}
+
+// تحويل رقم التكسشر + إحداثيات داخلية إلى إحداثيات الأتلس
+function tileUV(tile, u, v) {
+  const tx = tile % ATLAS_COLS, ty = Math.floor(tile / ATLAS_COLS);
+  const pad = 0.0015;
+  const su = (tx + pad + u * (1 - 2 * pad)) / ATLAS_COLS;
+  const sv = 1 - (ty + pad + (1 - v) * (1 - 2 * pad)) / ATLAS_ROWS;
+  return [su, sv];
+}
+
+/* ---------- 3) العالم: أجزاء بتتولد من الإحداثيات ---------- */
+// كل جزء (chunk) = 16×16 عمود × ارتفاع العالم، وبيتولّد من إحداثياته بس.
+// يعني لو اللاعب رجع لنفس المكان بعد ما الجزء اتشال من الذاكرة، بيرجع نفسه بالظبط،
+// وتعديلات اللاعب بتتطبق فوق التوليد فبتفضل موجودة.
+
+
+/* ---------- 3.1) توليد العالم: كود واحد بيشتغل في الخيط الرئيسي وفي الوركر ---------- */
+// الكود مكتوب مرة واحدة جوه <script type="text/plain" id="worldgen-src">
+// وبنبني منه نسختين: واحدة هنا، وواحدة بتشتغل جوه Web Worker من Blob،
+// عشان العالم يتولّد بره خيط الرسم واللعبة تفضل سلسة — وكله في ملف واحد.
+const GEN_CONSTS = {
+  CHUNK: CHUNK, WORLD_H: WORLD_H, WATER_LEVEL: WATER_LEVEL,
+  AIR: AIR, GRASS: GRASS, DIRT: DIRT, STONE: STONE, SAND: SAND, SANDSTONE: SANDSTONE,
+  GRAVEL: GRAVEL, CLAY: CLAY, COBBLE: COBBLE, MOSSY_COBBLE: MOSSY_COBBLE,
+  STONE_BRICKS: STONE_BRICKS, BEDROCK: BEDROCK, OBSIDIAN: OBSIDIAN, SNOW: SNOW, ICE: ICE,
+  COAL_ORE: COAL_ORE, IRON_ORE: IRON_ORE, GOLD_ORE: GOLD_ORE, DIAMOND_ORE: DIAMOND_ORE,
+  OAK_LOG: OAK_LOG, OAK_PLANKS: OAK_PLANKS, OAK_LEAVES: OAK_LEAVES,
+  BIRCH_LOG: BIRCH_LOG, BIRCH_PLANKS: BIRCH_PLANKS, BIRCH_LEAVES: BIRCH_LEAVES,
+  SPRUCE_LOG: SPRUCE_LOG, SPRUCE_PLANKS: SPRUCE_PLANKS, SPRUCE_LEAVES: SPRUCE_LEAVES,
+  CACTUS: CACTUS, TALL_GRASS: TALL_GRASS, FLOWER_RED: FLOWER_RED, FLOWER_YELLOW: FLOWER_YELLOW,
+  FURNACE: FURNACE, TORCH: TORCH, WATER: WATER, LAVA: LAVA
+};
+const GEN_HEADER =
+  'const ' + Object.keys(GEN_CONSTS).map(function (k) {
+    return k + '=' + JSON.stringify(GEN_CONSTS[k]);
+  }).join(',') + ';\n' +
+  'function chunkIndex(lx, y, lz) { return (y * CHUNK + lz) * CHUNK + lx; }\n';
+
+const GEN_SRC = GEN_HEADER + document.getElementById('worldgen-src').textContent;
+
+// نسخة الخيط الرئيسي (احتياطي + لما نحتاج جزء فورًا)
+const GEN = (new Function(GEN_SRC +
+  '; return { generateChunkData: generateChunkData, biomeAt: biomeAt, terrainHeight: terrainHeight, hash2: hash2,' +
+  ' BIOME_PLAINS: BIOME_PLAINS, BIOME_DESERT: BIOME_DESERT, BIOME_SNOW: BIOME_SNOW,' +
+  ' BIOME_FOREST: BIOME_FOREST, BIOME_MOUNTAIN: BIOME_MOUNTAIN,' +
+  ' CAVE_CELL: CAVE_CELL, CAVE_LX: CAVE_LX, CAVE_LY: CAVE_LY };'))();
+
+// ثوابت البيئات والكهوف بتاعة الكود المشترك
+const BIOME_PLAINS = GEN.BIOME_PLAINS, BIOME_DESERT = GEN.BIOME_DESERT, BIOME_SNOW = GEN.BIOME_SNOW,
+      BIOME_FOREST = GEN.BIOME_FOREST, BIOME_MOUNTAIN = GEN.BIOME_MOUNTAIN;
+const CAVE_CELL = GEN.CAVE_CELL, CAVE_LX = GEN.CAVE_LX, CAVE_LY = GEN.CAVE_LY;
+
+// نسخة الوركر: نفس الكود + حلقة الرسائل
+const WORKER_GLUE = '\nself.onmessage = function (e) {\n' +
+  '  var d = e.data;\n' +
+  '  if (d.type === "gen") {\n' +
+  '    var out = generateChunkData(d.cx, d.cz);\n' +
+  '    self.postMessage({ type: "chunk", cx: d.cx, cz: d.cz, data: out.data, maxY: out.maxY }, [out.data.buffer]);\n' +
+  '  }\n' +
+  '};\n';
+
+let genWorker = null, workerBroken = false, genBusy = 0;
+function makeGenWorker() {
+  if (genWorker || workerBroken) return genWorker;
+  try {
+    const url = URL.createObjectURL(new Blob([GEN_SRC + WORKER_GLUE], { type: 'text/javascript' }));
+    genWorker = new Worker(url);
+    genWorker.onmessage = onWorkerChunk;
+    genWorker.onerror = function () { workerBroken = true; genWorker = null; };
+  } catch (e) {
+    workerBroken = true;
+    genWorker = null;
+  }
+  return genWorker;
+}
+
+// الدوال اللي بره بتستخدم التوليد
+function biomeAt(x, z) { return GEN.biomeAt(x, z); }
+function terrainHeight(x, z) { return GEN.terrainHeight(x, z); }
+
+// تعديلات اللاعب بتتطبق في الخيط الرئيسي بعد ما الجزء يوصل
+function applyEditsToChunk(cx, cz, data, maxY) {
+  const map = editsByChunk.get(chunkKey(cx, cz));
+  if (!map) return maxY;
+  let top = maxY || 0;
+  map.forEach(function (id, key) {
+    const p = key.split(',');
+    const y = parseInt(p[1], 10);
+    data[chunkIndex(parseInt(p[0], 10), y, parseInt(p[2], 10))] = id;
+    if (id !== AIR && y > top) top = y;
+  });
+  return top;
+}
+
+const chunks = new Map();          // "cx,cz" → { data: Uint8Array, solid, water }
+const edits = new Map();           // تعديلات اللاعب بس: "x,y,z" → نوع البلوك (دي اللي بتتحفظ)
+const editsByChunk = new Map();    // نفس التعديلات مفهرسة بالجزء: "cx,cz" → Map("lx,y,lz" → id)
+
+function chunkKey(cx, cz) { return cx + ',' + cz; }
+function chunkIndex(lx, y, lz) { return (y * CHUNK + lz) * CHUNK + lx; }
+
+/* ---- عشوائية ثابتة من الإحداثيات (نفس العالم كل مرة) ---- */
+
 
 const EMPTY_CHUNK_DATA = new Uint8Array(CHUNK * CHUNK * WORLD_H);
 
@@ -912,11 +1154,74 @@ function getChunkData(cx, cz) {
   const key = chunkKey(cx, cz);
   let ch = chunks.get(key);
   if (!ch) {
-    const gen = generateChunkData(cx, cz);
-    ch = { data: gen.data, maxY: gen.maxY, solid: null, water: null, glass: null };
+    const gen = GEN.generateChunkData(cx, cz);
+    const top = applyEditsToChunk(cx, cz, gen.data, gen.maxY);
+    ch = { data: gen.data, maxY: top, solid: null, water: null, glass: null };
     chunks.set(key, ch);
+    scanChunkSources(cx, cz, ch.data);       // نلقط المشاعل اللي في الجزء الجديد
   }
   return ch;
+}
+
+// قراءة بيانات جزء من غير توليد (لو مش موجود يبقى فاضي) — بنستخدمها في الميش
+function peekChunkData(cx, cz) {
+  const ch = chunks.get(chunkKey(cx, cz));
+  return ch ? ch.data : EMPTY_CHUNK_DATA;
+}
+
+/* ---------- 3.2) طابور توليد في الوركر ---------- */
+const genQueue = [];              // {cx,cz} مستنية التوليد
+const genInFlight = new Set();    // أجزاء الوركر بيولّدها دلوقتي
+let workerChunks = 0;             // كام جزء اتولّد في الوركر (للقياس)
+
+function enqueueChunk(cx, cz) {
+  if (cx < 0 || cz < 0 || cx >= CHUNKS_X || cz >= CHUNKS_Z) return;
+  const key = chunkKey(cx, cz);
+  if (chunks.has(key) || genInFlight.has(key)) return;
+  genInFlight.add(key);
+  genQueue.push({ cx: cx, cz: cz });
+}
+
+function pumpGenQueue() {
+  if (genQueue.length === 0) return;
+  if (workerBroken) {
+    // مفيش وركر: بنولّد في الخيط الرئيسي (نفس الكود بالظبط)
+    let n = 0;
+    while (genQueue.length && n < 2) {
+      const j = genQueue.shift();
+      genInFlight.delete(chunkKey(j.cx, j.cz));
+      getChunkData(j.cx, j.cz);
+      n++;
+    }
+    return;
+  }
+  const w = makeGenWorker();
+  if (!w) return;
+  let n = 0;
+  while (genQueue.length && genBusy < 4) {
+    const j = genQueue.shift();
+    w.postMessage({ type: 'gen', cx: j.cx, cz: j.cz });
+    genBusy++;
+    n++;
+    if (n >= 4) break;
+  }
+}
+
+// جزء وصل من الوركر: بنطبّق تعديلات اللاعب ونحفظه
+function onWorkerChunk(e) {
+  const d = e.data;
+  if (!d || d.type !== 'chunk') return;
+  const key = chunkKey(d.cx, d.cz);
+  genInFlight.delete(key);
+  genBusy = Math.max(0, genBusy - 1);
+  workerChunks++;
+  if (!chunks.has(key)) {
+    const data = new Uint8Array(d.data);
+    const top = applyEditsToChunk(d.cx, d.cz, data, d.maxY);
+    chunks.set(key, { data: data, maxY: top, solid: null, water: null, glass: null });
+    scanChunkSources(d.cx, d.cz, data);
+  }
+  pumpGenQueue();
 }
 
 // قراءة بلوك في العالم
@@ -937,14 +1242,165 @@ function setBlockRaw(x, y, z, id) {
   const ch = getChunkData(cx, cz);
   ch.data[chunkIndex(x - cx * CHUNK, y, z - cz * CHUNK)] = id;
   if (id !== AIR && y > ch.maxY) ch.maxY = y;      // بلوك جديد فوق الأرض
+
+  // لو البلوك بيضيء (مشعل/لافا) نسجله أو نشيله
+  if (id === TORCH) registerSource(x, y, z, 14);
+  else if (id === LAVA) registerSource(x, y, z, 13);
+  else unregisterSource(x, y, z);
 }
 
-function isSolid(id) { return id !== AIR && id !== WATER; }
+function isSolid(id) {
+  if (id === AIR || id === WATER) return false;
+  const d = BLOCK_DEFS[id];
+  return !(d && d.nonSolid);          // النباتات والمشاعل مش بتمنع الحركة
+}
 
-// البلوكات اللي بتحجب اللي وراها (الشفاف مش منها)
+// البلوكات اللي بتحجب اللي وراها (الشفاف والنباتات مش منها)
 function isOpaqueBlock(id) {
-  return id !== AIR && id !== WATER && id !== GLASS && id !== ICE;
+  if (id === AIR || id === WATER || id === GLASS || id === ICE) return false;
+  const d = BLOCK_DEFS[id];
+  return !(d && (d.plant || d.cross));
 }
+
+// البلوكات اللي ممكن نكسّرها أو نصوّب عليها
+function isPickable(id) { return id !== AIR && id !== WATER; }
+
+/* ---------- 3.5) الإضاءة الحقيقية (شمس + مشاعل) ---------- */
+// كل جزء بيحسب إضاءته في نافذة أوسع منه 6 بلوكات من كل ناحية،
+// عشان النور يعدّي بين الأجزاء من غير خطوط فاصلة.
+const LPR = 6;                              // نصف عرض نافذة الإضاءة
+const LW = CHUNK + 2 * LPR;                 // 28 بلوك
+const lightSky = new Uint8Array(LW * LW * WORLD_H);   // نور السما 0..15
+const lightBlk = new Uint8Array(LW * LW * WORLD_H);   // نور المشاعل 0..15
+const lightQ = new Int32Array(LW * LW * WORLD_H * 3); // طابور الانتشار
+const padBuf = new Uint8Array(LW * LW * WORLD_H);     // بلوكات النافذة
+
+// مكان كل بلوك بيضيء (مشاعل/لافا) — بنحتفظ بيهم عشان نحسب نورهم
+const sourcesByChunk = new Map();     // "cx,cz" → Map("x,y,z" → مستوى)
+
+function registerSource(x, y, z, level) {
+  const ck = chunkKey(Math.floor(x / CHUNK), Math.floor(z / CHUNK));
+  let m = sourcesByChunk.get(ck);
+  if (!m) { m = new Map(); sourcesByChunk.set(ck, m); }
+  m.set(x + ',' + y + ',' + z, level);
+}
+
+function unregisterSource(x, y, z) {
+  const ck = chunkKey(Math.floor(x / CHUNK), Math.floor(z / CHUNK));
+  const m = sourcesByChunk.get(ck);
+  if (m) m.delete(x + ',' + y + ',' + z);
+}
+
+// نلقط المشاعل اللي جوه جزء اتولد (مكتوبة في الحفظ أو اللافا)
+function scanChunkSources(cx, cz, data) {
+  for (let y = 0; y < WORLD_H; y++) {
+    for (let lz = 0; lz < CHUNK; lz++) {
+      for (let lx = 0; lx < CHUNK; lx++) {
+        const id = data[chunkIndex(lx, y, lz)];
+        if (id === TORCH) registerSource(cx * CHUNK + lx, y, cz * CHUNK + lz, 14);
+        else if (id === LAVA) registerSource(cx * CHUNK + lx, y, cz * CHUNK + lz, 13);
+      }
+    }
+  }
+}
+
+// نافذة البلوكات حوالين جزء (28×28) + أعلى نقطة فيها
+function buildWindowData(cx, cz) {
+  const pad = padBuf;
+  const nb = [];
+  let top = 0;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      nb.push(peekChunkData(cx + dx, cz + dz));
+      const nch = chunks.get(chunkKey(cx + dx, cz + dz));
+      const my = nch ? (nch.maxY || 0) : 0;
+      if (my > top) top = my;
+    }
+  }
+  const yTop = Math.min(WORLD_H - 1, top + 2);
+  for (let y = 0; y <= yTop; y++) {
+    for (let lz = -LPR; lz < CHUNK + LPR; lz++) {
+      const czi = lz < 0 ? 0 : (lz >= CHUNK ? 2 : 1);
+      const pz = lz < 0 ? lz + CHUNK : (lz >= CHUNK ? lz - CHUNK : lz);
+      const rowBase = (y * LW + (lz + LPR)) * LW + LPR;
+      for (let lx = -LPR; lx < CHUNK + LPR; lx++) {
+        const cxi = lx < 0 ? 0 : (lx >= CHUNK ? 2 : 1);
+        const px = lx < 0 ? lx + CHUNK : (lx >= CHUNK ? lx - CHUNK : lx);
+        pad[rowBase + lx] = nb[czi * 3 + cxi][chunkIndex(px, y, pz)];
+      }
+    }
+  }
+  return { pad: pad, yTop: yTop };
+}
+
+// ننشر النور خطوة بخطوة (BFS) لحد ما يخمد
+function spreadLight(arr, pad, yTop) {
+  let qh = 0, qt = 0;
+  const layer = LW * LW;
+  for (let y = 0; y <= yTop; y++) {
+    const base = y * layer;
+    for (let i = base; i < base + layer; i++) if (arr[i] > 1) lightQ[qt++] = i;
+  }
+  while (qh < qt) {
+    const i = lightQ[qh++];
+    const l = arr[i];
+    if (l <= 1) continue;
+    const nl = l - 1;
+    const wx = i % LW;
+    const rest = (i - wx) / LW;
+    const wz = rest % LW;
+    const y = (rest - wz) / LW;
+    if (wx > 0) { const j = i - 1; if (arr[j] < nl && !isOpaqueBlock(pad[j])) { arr[j] = nl; if (qt < lightQ.length) lightQ[qt++] = j; } }
+    if (wx < LW - 1) { const j = i + 1; if (arr[j] < nl && !isOpaqueBlock(pad[j])) { arr[j] = nl; if (qt < lightQ.length) lightQ[qt++] = j; } }
+    if (wz > 0) { const j = i - LW; if (arr[j] < nl && !isOpaqueBlock(pad[j])) { arr[j] = nl; if (qt < lightQ.length) lightQ[qt++] = j; } }
+    if (wz < LW - 1) { const j = i + LW; if (arr[j] < nl && !isOpaqueBlock(pad[j])) { arr[j] = nl; if (qt < lightQ.length) lightQ[qt++] = j; } }
+    if (y > 0) { const j = i - layer; if (arr[j] < nl && !isOpaqueBlock(pad[j])) { arr[j] = nl; if (qt < lightQ.length) lightQ[qt++] = j; } }
+    if (y < yTop) { const j = i + layer; if (arr[j] < nl && !isOpaqueBlock(pad[j])) { arr[j] = nl; if (qt < lightQ.length) lightQ[qt++] = j; } }
+  }
+}
+
+// نحسب نور السما ونور المشاعل لكل خلية في النافذة
+function computeLight(cx, cz, pad, yTop) {
+  const n = (yTop + 1) * LW * LW;
+  lightSky.fill(0, 0, n);
+  lightBlk.fill(0, 0, n);
+  const layer = LW * LW;
+
+  // نور السما: من فوق لتحت في كل عمود لحد أول بلوك صلب
+  for (let lz = 0; lz < LW; lz++) {
+    for (let lx = 0; lx < LW; lx++) {
+      for (let y = yTop; y >= 0; y--) {
+        const i = y * layer + lz * LW + lx;
+        if (isOpaqueBlock(pad[i])) break;
+        lightSky[i] = 15;
+      }
+    }
+  }
+  spreadLight(lightSky, pad, yTop);
+
+  // نور المشاعل: بنبدأ من كل مصدر وننشر منه
+  const x0 = cx * CHUNK - LPR, z0 = cz * CHUNK - LPR;
+  let seeded = 0;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const m = sourcesByChunk.get(chunkKey(cx + dx, cz + dz));
+      if (!m) continue;
+      m.forEach(function (level, key) {
+        const p = key.split(',');
+        const lx = parseInt(p[0], 10) - x0;
+        const lz = parseInt(p[2], 10) - z0;
+        const y = parseInt(p[1], 10);
+        if (lx < 0 || lx >= LW || lz < 0 || lz >= LW || y < 0 || y > yTop) return;
+        const i = y * layer + lz * LW + lx;
+        if (lightBlk[i] < level) { lightBlk[i] = level; seeded++; }
+      });
+    }
+  }
+  if (seeded > 0) spreadLight(lightBlk, pad, yTop);
+}
+
+// إحداثيات خلية في نافذة الإضاءة
+function winIdx(lx, y, lz) { return (y * LW + (lz + LPR)) * LW + (lx + LPR); }
 
 /* ---------- 4) بناء الميش لكل جزء ---------- */
 // كل وجه: اتجاهه + رؤوسه (باتجاه عكس عقارب الساعة من بره) + درجة إضاءته
@@ -958,37 +1414,13 @@ const FACES = [
 ];
 const FACE_UVS = [[0, 0], [1, 0], [1, 1], [0, 1]];
 
-// نجهز بيانات الجزء + سطر زيادة من كل ناحية (من الأجزاء اللي جنبه)
-// عشان الوجوه على حدود الأجزاء تتقفل صح ومفيش خرم بين جزء وجزء
-function buildPaddedData(cx, cz) {
-  const W = CHUNK + 2;
-  const pad = new Uint8Array(W * W * WORLD_H);
-  const nb = [];
-  for (let dz = -1; dz <= 1; dz++) {
-    for (let dx = -1; dx <= 1; dx++) nb.push(getChunkData(cx + dx, cz + dz).data);
-  }
-  for (let y = 0; y < WORLD_H; y++) {
-    for (let lz = -1; lz <= CHUNK; lz++) {
-      const czi = (lz < 0) ? 0 : (lz >= CHUNK ? 2 : 1);
-      const pz = (lz + CHUNK) % CHUNK;
-      const rowBase = (y * W + (lz + 1)) * W;
-      for (let lx = -1; lx <= CHUNK; lx++) {
-        const cxi = (lx < 0) ? 0 : (lx >= CHUNK ? 2 : 1);
-        const px = (lx + CHUNK) % CHUNK;
-        pad[rowBase + (lx + 1)] = nb[czi * 3 + cxi][chunkIndex(px, y, pz)];
-      }
-    }
-  }
-  return pad;
-}
+// نجهز بيانات الجزء + هامش من الأجزاء اللي جنبه (شغّلناها في buildWindowData)
 
-const PAD_W = CHUNK + 2;
-
-// قراءة من البيانات الموسّعة بإحداثيات محلية
+// نقرأ بلوك من نافذة البلوكات بإحداثيات محلية للجزء
 function padAt(pad, lx, y, lz) {
   if (y < 0) return STONE;
   if (y >= WORLD_H) return AIR;
-  return pad[(y * PAD_W + (lz + 1)) * PAD_W + (lx + 1)];
+  return pad[(y * LW + (lz + LPR)) * LW + (lx + LPR)];
 }
 
 // نبني أشكال الجزء (صلب + ماء + زجاج) في لفة واحدة على المكعبات،
@@ -996,9 +1428,9 @@ function padAt(pad, lx, y, lz) {
 function buildChunkGeometries(cx, cz, pad, maxY) {
   const x0 = cx * CHUNK, z0 = cz * CHUNK;
   const buckets = [
-    { pos: [], nor: [], uv: [], col: [], idx: [] },   // صلب
-    { pos: [], nor: [], uv: [], col: [], idx: [] },   // ماء
-    { pos: [], nor: [], uv: [], col: [], idx: [] }    // زجاج
+    { pos: [], nor: [], uv: [], col: [], lt: [], idx: [] },   // صلب
+    { pos: [], nor: [], uv: [], col: [], lt: [], idx: [] },   // ماء
+    { pos: [], nor: [], uv: [], col: [], lt: [], idx: [] }    // زجاج
   ];
 
   // لون العشب بيتغير شوية حسب البيئة (سهل / غابة / تلج)
@@ -1019,9 +1451,12 @@ function buildChunkGeometries(cx, cz, pad, maxY) {
         if (!def) continue;
         const b = buckets[def.pass];
 
-        // النباتات (حشيش وورد): ورقتين متقاطعتين بدل مكعب
-        if (def.plant) {
-          const inset = 0.18, ph = 0.92;
+        // النباتات (حشيش وورد) والمشاعل: ورقتين متقاطعتين بدل مكعب
+        if (def.plant || def.cross) {
+          const inset = def.cross ? 0.4 : 0.18;
+          const ph = def.cross ? 0.62 : 0.92;
+          const li = winIdx(lx, y, lz);
+          const ls = lightSky[li] / 15, lb = lightBlk[li] / 15;
           const quads = [
             [[inset, 0, inset], [1 - inset, 0, 1 - inset]],
             [[1 - inset, 0, inset], [inset, 0, 1 - inset]]
@@ -1040,6 +1475,7 @@ function buildChunkGeometries(cx, cz, pad, maxY) {
                 const auv = tileUV(def.top, FACE_UVS[i][0], FACE_UVS[i][1]);
                 b.uv.push(auv[0], auv[1]);
                 b.col.push(0.95, 0.95, 0.95);
+                b.lt.push(ls, lb);
               }
               if (side === 0) b.idx.push(start, start + 1, start + 2, start, start + 2, start + 3);
               else b.idx.push(start, start + 2, start + 1, start, start + 3, start + 2);
@@ -1059,8 +1495,11 @@ function buildChunkGeometries(cx, cz, pad, maxY) {
             if (nb === id || isOpaqueBlock(nb)) continue;
           }
 
-          const tile = (f === 2) ? def.top : (f === 3 ? def.bottom : def.side);
+          const tile = (f === 2) ? def.top : (f === 3 ? def.bottom : (f === 4 && def.front ? def.front : def.side));
           const base = b.pos.length / 3;
+          // نور الخلية اللي الوجه بيطل عليها
+          const li = winIdx(lx + face.n[0], y + face.n[1], lz + face.n[2]);
+          const ls = lightSky[li] / 15, lb = lightBlk[li] / 15;
 
           for (let i = 0; i < 4; i++) {
             const v = face.v[i];
@@ -1074,6 +1513,7 @@ function buildChunkGeometries(cx, cz, pad, maxY) {
             // العشب بياخد لون البيئة، والباقي زي ما هو
             const gt = (id === GRASS) ? tint[lz * CHUNK + lx] : 1.0;
             b.col.push(face.shade * gt, face.shade * gt, face.shade * gt);
+            b.lt.push(ls, lb);
           }
           b.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
         }
@@ -1087,12 +1527,42 @@ function buildChunkGeometries(cx, cz, pad, maxY) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+    geo.setAttribute('aColor', new THREE.Float32BufferAttribute(b.col, 3));
+    geo.setAttribute('aLight', new THREE.Float32BufferAttribute(b.lt, 2));
     geo.setIndex(b.idx);
     geo.computeBoundingSphere();
     return geo;
   });
 }
+
+/* ---------- 4.6) دورة اليوم والليل ---------- */
+let worldTime = 0.34;              // 0 = نص الليل · 0.5 = الضهر
+const DAY_LENGTH = 420;            // ثانية للدورة الكاملة (7 دقايق)
+let dayFactor = 1;
+const SKY_DAY = new THREE.Color(0x9fcbea);
+const SKY_NIGHT = new THREE.Color(0x0a1224);
+const SKY_DUSK = new THREE.Color(0xd98a5a);
+const fogTmp = new THREE.Color();
+
+function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+function updateDayNight(dt) {
+  worldTime = (worldTime + dt / DAY_LENGTH) % 1;
+  const elev = -Math.cos(worldTime * Math.PI * 2);       // -1 ليل · +1 ضهر
+  dayFactor = 0.13 + 0.87 * clamp01((elev + 0.2) / 0.55);
+
+  const t = clamp01((elev + 0.25) / 0.6);
+  fogTmp.copy(SKY_NIGHT).lerp(SKY_DAY, t);
+  const dusk = Math.max(0, 1 - Math.abs(elev) * 3.4);     // وهلة الغروب/الشروق
+  fogTmp.lerp(SKY_DUSK, dusk * 0.5);
+
+  sharedUniforms.dayFactor.value = dayFactor;
+  sharedUniforms.fogColor.value.copy(fogTmp);
+  scene.background.copy(fogTmp);
+}
+
+// هل دلوقتي ليل؟ (بيستخدمه توليد الموبات)
+function isNight() { return dayFactor < 0.4; }
 
 /* ---------- 5) المشهد وتحميل الأجزاء حوالين اللاعب ---------- */
 const canvas = document.getElementById('game-canvas');
@@ -1142,13 +1612,78 @@ waterTexture.magFilter = THREE.NearestFilter;
 waterTexture.minFilter = THREE.LinearMipmapLinearFilter;
 waterTexture.generateMipmaps = true;
 
-const solidMaterial = new THREE.MeshBasicMaterial({ map: atlasTexture, vertexColors: true });
-const waterMaterial = new THREE.MeshBasicMaterial({
-  map: waterTexture, vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false
-});
-const glassMaterial = new THREE.MeshBasicMaterial({
-  map: atlasTexture, vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false
-});
+// شيدر الأجزاء: تكسشر + ظل الوجه + نور (شمس أو مشعل) + ضباب
+// بنحسب النور جوه الشيدر عشان اليوم والليل يتغيروا من غير إعادة بناء الميش
+const CHUNK_VERT = [
+  'attribute vec3 aColor;',
+  'attribute vec2 aLight;',
+  'varying vec3 vColor;',
+  'varying vec2 vLight;',
+  'varying vec2 vUv;',
+  'varying float vDepth;',
+  'void main() {',
+  '  vUv = uv;',
+  '  vColor = aColor;',
+  '  vLight = aLight;',
+  '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+  '  vDepth = -mv.z;',
+  '  gl_Position = projectionMatrix * mv;',
+  '}'
+].join('\n');
+
+const CHUNK_FRAG = [
+  'uniform sampler2D map;',
+  'uniform float dayFactor;',
+  'uniform float opacity;',
+  'uniform float cutout;',
+  'uniform vec3 fogColor;',
+  'uniform float fogNear;',
+  'uniform float fogFar;',
+  'varying vec3 vColor;',
+  'varying vec2 vLight;',
+  'varying vec2 vUv;',
+  'varying float vDepth;',
+  'void main() {',
+  '  vec4 tex = texture2D(map, vUv);',
+  '  if (cutout > 0.5 && tex.a < 0.5) discard;',
+  '  float l = max(vLight.x * dayFactor, vLight.y);',
+  '  float bright = 0.05 + 0.95 * pow(l, 1.25);',
+  '  vec3 col = tex.rgb * vColor * bright;',
+  '  float f = clamp((vDepth - fogNear) / (fogFar - fogNear), 0.0, 1.0);',
+  '  col = mix(col, fogColor, f);',
+  '  gl_FragColor = vec4(col, tex.a * opacity);',
+  '}'
+].join('\n');
+
+// قيم مشتركة بين كل المواد (اليوم/الليل والضباب)
+const sharedUniforms = {
+  dayFactor: { value: 1 },
+  fogColor: { value: new THREE.Color(0x9fcbea) },
+  fogNear: { value: 34 },
+  fogFar: { value: 62 }
+};
+
+function makeChunkMaterial(map, opts) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      map: { value: map },
+      dayFactor: sharedUniforms.dayFactor,
+      fogColor: sharedUniforms.fogColor,
+      fogNear: sharedUniforms.fogNear,
+      fogFar: sharedUniforms.fogFar,
+      opacity: { value: opts.opacity },
+      cutout: { value: opts.cutout ? 1 : 0 }
+    },
+    vertexShader: CHUNK_VERT,
+    fragmentShader: CHUNK_FRAG,
+    transparent: !!opts.transparent,
+    depthWrite: opts.depthWrite !== false
+  });
+}
+
+const solidMaterial = makeChunkMaterial(atlasTexture, { opacity: 1, cutout: true });
+const waterMaterial = makeChunkMaterial(waterTexture, { opacity: 0.72, transparent: true, depthWrite: false });
+const glassMaterial = makeChunkMaterial(atlasTexture, { opacity: 0.45, transparent: true, depthWrite: false });
 
 const meshedChunks = new Set();    // الأجزاء اللي ليها ميش دلوقتي
 const dirtyChunks = new Set();     // أجزاء محتاجة إعادة بناء
@@ -1168,10 +1703,11 @@ const CHUNK_MATERIALS = [solidMaterial, waterMaterial, glassMaterial];
 function buildChunkMesh(cx, cz) {
   if (cx < 0 || cz < 0 || cx >= CHUNKS_X || cz >= CHUNKS_Z) return;
   const ch = getChunkData(cx, cz);
-  const pad = buildPaddedData(cx, cz);
+  const win = buildWindowData(cx, cz);
+  computeLight(cx, cz, win.pad, win.yTop);
   unloadChunkMesh(cx, cz);
 
-  const geos = buildChunkGeometries(cx, cz, pad, ch.maxY);
+  const geos = buildChunkGeometries(cx, cz, win.pad, ch.maxY);
   for (let pass = 0; pass < 3; pass++) {
     const geo = geos[pass];
     if (!geo) continue;
@@ -1193,6 +1729,14 @@ function markDirty(x, z) {
   if (lx === CHUNK - 1) dirtyChunks.add(chunkKey(cx + 1, cz));
   if (lz === 0) dirtyChunks.add(chunkKey(cx, cz - 1));
   if (lz === CHUNK - 1) dirtyChunks.add(chunkKey(cx, cz + 1));
+}
+
+// تغيير مصدر نور بيأثر على الأجزاء اللي حواليه (نور المشعل بيوصل 14 بلوك)
+function markLightDirty(x, z) {
+  const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+  }
 }
 
 // إعادة بناء الأجزاء المتعلّمة (بحد أقصى 3 في الفريم عشان مفيش تقطيع)
@@ -1217,6 +1761,13 @@ function flushDirtyChunks() {
 // عشان الذاكرة وعدد الرسم يفضلوا ثابتين مهما كان حجم العالم
 let streamFrame = 0;
 
+// الجزء بيتغطّى ميش بس لما الجيران الأربعة موجودين، عشان الوجوه على الحدود
+// متترسمش مرتين والعدد مثلثات يفضل معقول
+function neighborsReady(cx, cz) {
+  return chunks.has(chunkKey(cx + 1, cz)) && chunks.has(chunkKey(cx - 1, cz)) &&
+         chunks.has(chunkKey(cx, cz + 1)) && chunks.has(chunkKey(cx, cz - 1));
+}
+
 function streamChunks(force) {
   const pcx = Math.floor(player.pos.x / CHUNK), pcz = Math.floor(player.pos.z / CHUNK);
   const rd = RENDER_DISTANCE;
@@ -1234,11 +1785,26 @@ function streamChunks(force) {
   }
   want.sort(function (a, b) { return a.d2 - b.d2; });
 
+  // 1) نطلب توليد الأجزاء الناقصة من الوركر (الأقرب الأول)
+  for (let i = 0; i < want.length; i++) enqueueChunk(want[i].cx, want[i].cz);
+  pumpGenQueue();
+
+  // في أول تحميل بنولّد 3×3 حوالين اللاعب فورًا عشان يبقى في أرض تحت رجليه
+  if (force) {
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) getChunkData(pcx + dx, pcz + dz);
+  }
+
   const t0 = performance.now();
   for (let i = 0; i < want.length; i++) {
+    const key = chunkKey(want[i].cx, want[i].cz);
+    if (!chunks.has(key)) {
+      if (want[i].d2 <= 9) getChunkData(want[i].cx, want[i].cz);   // قريب: على طول
+      else continue;                                                // بعيد: مستني الوركر
+    }
+    if (!neighborsReady(want[i].cx, want[i].cz)) continue; // مستني الجيران
     buildChunkMesh(want[i].cx, want[i].cz);
-    meshedChunks.add(chunkKey(want[i].cx, want[i].cz));
-    if (!force && performance.now() - t0 > 6) break;   // ميزانية 6 مللي في الفريم
+    meshedChunks.add(key);
+    if (performance.now() - t0 > 7) break;                // ميزانية 7 مللي في الفريم
   }
 
   // نشيل الأجزاء البعيدة (ميش + بيانات) عشان الذاكرة تفضل ثابتة
@@ -1438,6 +2004,7 @@ function updateBreath(dt) {
 
 // نرجّع اللاعب لمكان البداية
 function respawn() {
+  health = MAX_HEALTH; hunger = MAX_HUNGER; dead = false;
   const sp = findSpawn();
   player.pos.set(sp.x, sp.y, sp.z);
   player.vel.set(0, 0, 0);
@@ -1474,7 +2041,7 @@ function raycastVoxel(origin, dir, maxDist) {
   while (t <= maxDist) {
     if (y < 0) return null;                 // تحت العالم مفيش بلوك نكسره
     const id = getBlock(x, y, z);
-    if (isSolid(id)) return { x: x, y: y, z: z, id: id, normal: normal };
+    if (isPickable(id)) return { x: x, y: y, z: z, id: id, normal: normal };
 
     if (tMaxX < tMaxY && tMaxX < tMaxZ) {
       x += stepX; t = tMaxX; tMaxX += tDeltaX; normal = [-stepX, 0, 0];
@@ -1579,6 +2146,7 @@ function initAudio() {
   } catch (err) {
     audioCtx = null;
   }
+  startAmbient();
 }
 
 // نطة نويز مفلترة = صوت خبطة
@@ -1718,6 +2286,7 @@ function breakBlockAt(x, y, z) {
   setBlockRaw(x, y, z, AIR);
   recordEdit(x, y, z, AIR);
   markDirty(x, z);
+  if (id === TORCH || id === LAVA) markLightDirty(x, z);   // النور بيتغير
   addItem(id, 1);                       // البلوك بيروح المخزن
   spawnBreakParticles(x, y, z, id);
   playBreakSound(id);
@@ -1744,7 +2313,12 @@ function updateBreaking(dt) {
   const key = target.x + ',' + target.y + ',' + target.z;
   if (key !== breakKey) { breakKey = key; breakProgress = 0; }
 
-  const time = BREAK_TIME[target.id] || 0.5;
+  // الأداة المناسبة بتسرّع الكسر (الفأس للحجر، البلطة للخشب، المجرفة للتراب)
+  const tool = activeTool();
+  const cls = blockClass(target.id);
+  let mult = 1;
+  if (tool) mult = toolMatches(tool, cls) ? tool.speed : 1.25;
+  const time = (BREAK_TIME[target.id] || 0.5) / mult;
   breakProgress += dt / time;
 
   const stage = Math.min(3, Math.floor(breakProgress * 4));
@@ -1754,6 +2328,7 @@ function updateBreaking(dt) {
 
   if (breakProgress >= 1) {
     breakBlockAt(target.x, target.y, target.z);
+    wearTool();
     breakProgress = 0;
     breakKey = '';
     breakOverlay.visible = false;
@@ -1765,6 +2340,13 @@ function updateBreaking(dt) {
 // وضع بلوك على الوجه اللي بنصوّب عليه، وننقص واحد من المخزن
 function attemptPlace(blockId) {
   if (!target) return false;
+
+  // لو البلوك المستهدف فرن: نفتح الفرن
+  if (target.id === FURNACE) { toggleFurnace(true); return false; }
+
+  // لو الماسك أكل: ناكل بدل ما نبني
+  const heldSt = hot[selectedSlot];
+  if (heldSt && foodOf(heldSt.id)) { eatSelected(); return false; }
 
   const stack = hot[selectedSlot];
   const id = (blockId !== undefined && blockId !== null) ? blockId : (stack ? stack.id : 0);
@@ -1790,6 +2372,7 @@ function attemptPlace(blockId) {
   setBlockRaw(px, py, pz, id);
   recordEdit(px, py, pz, id);
   markDirty(px, pz);
+  if (id === TORCH || id === LAVA) markLightDirty(px, pz);
   consumeItem(id);
   playPlaceSound(id);
   updateTarget();
@@ -1866,8 +2449,8 @@ document.addEventListener('pointerlockchange', function () {
 document.addEventListener('mousemove', function (e) {
   if (invOpen) { updateHeldItemUI(e); return; }
   if (!locked) return;
-  player.yaw -= e.movementX * 0.0022;
-  player.pitch -= e.movementY * 0.0022;
+  player.yaw -= e.movementX * mouseSens;
+  player.pitch -= e.movementY * mouseSens;
   const limit = Math.PI / 2 - 0.02;
   player.pitch = Math.max(-limit, Math.min(limit, player.pitch));
 });
@@ -1876,6 +2459,7 @@ document.addEventListener('mousemove', function (e) {
 document.addEventListener('mousedown', function (e) {
   if (invOpen || !locked) return;
   if (e.button === 0) {
+    if (tryHitMob()) return;          // لو في وحش قدامنا نضربه بدل ما نكسر
     mouseLeft = true;
     // الضغطة الواحدة بتعمل شق في البلوك على طول
     if (target) {
@@ -1914,10 +2498,18 @@ document.addEventListener('keydown', function (e) {
     toggleInventory();
     return;
   }
-  // Esc = قفل المخزن لو مفتوح
-  if (e.code === 'Escape' && invOpen) {
-    toggleInventory(false);
+  // C = شاشة الصناعة
+  if (e.code === 'KeyC') {
+    e.preventDefault();
+    if (craftOpen) toggleCrafting(false);
+    else { if (invOpen) toggleInventory(false); if (furnaceOpen) toggleFurnace(false); toggleCrafting(true); }
     return;
+  }
+  // Esc = قفل أي شاشة مفتوحة
+  if (e.code === 'Escape') {
+    if (invOpen) { toggleInventory(false); return; }
+    if (craftOpen) { toggleCrafting(false); return; }
+    if (furnaceOpen) { toggleFurnace(false); return; }
   }
 
   // أرقام 1-9 لاختيار البلوك
@@ -1971,15 +2563,9 @@ function thumbURL(id) {
   return thumbCache[id];
 }
 
-// عنصر صورة بلوك للعرض في الخانات
+// عنصر صورة بلوك/غرض للعرض في الخانات
 function makeThumb(id) {
-  const def = BLOCK_DEFS[id];
-  const tx = (def.top % ATLAS_COLS) * TILE_PX;
-  const ty = Math.floor(def.top / ATLAS_COLS) * TILE_PX;
-  const cv = document.createElement('canvas');
-  cv.width = 16; cv.height = 16;
-  cv.getContext('2d').drawImage(atlasCanvas, tx, ty, 16, 16, 0, 0, 16, 16);
-  return cv;
+  return itemIcon(id);
 }
 
 // نضيف بلوك للمخزن بعد الكسر: نكمّل ستاك موجود الأول، وبعدين أول خانة فاضية
@@ -1989,8 +2575,8 @@ function addItem(id, amount) {
   for (let l = 0; l < lists.length; l++) {
     for (let i = 0; i < lists[l].length; i++) {
       const st = lists[l][i];
-      if (st && st.id === id && st.count < MAX_STACK) {
-        const take = Math.min(MAX_STACK - st.count, left);
+      if (st && st.id === id && st.count < stackOf(id)) {
+        const take = Math.min(stackOf(id) - st.count, left);
         st.count += take;
         left -= take;
         if (left === 0) { renderHotbar(); return true; }
@@ -2052,12 +2638,21 @@ function renderHotbar() {
       slot.appendChild(makeThumb(st.id));
       const name = document.createElement('div');
       name.className = 'name';
-      name.textContent = BLOCK_DEFS[st.id].name;
+      name.textContent = itemName(st.id);
       slot.appendChild(name);
-      const cnt = document.createElement('div');
-      cnt.className = 'count';
-      cnt.textContent = String(st.count);
-      slot.appendChild(cnt);
+      const tool = toolOf(st.id);
+      if (tool) {
+        const bar = document.createElement('div');
+        bar.className = 'dur';
+        const dur = (st.dur === undefined ? tool.dur : st.dur);
+        bar.innerHTML = '<i style="width:' + Math.max(0, Math.round(dur / tool.dur * 100)) + '%"></i>';
+        slot.appendChild(bar);
+      } else {
+        const cnt = document.createElement('div');
+        cnt.className = 'count';
+        cnt.textContent = String(st.count);
+        slot.appendChild(cnt);
+      }
     }
 
     slot.addEventListener('click', function () {
@@ -2088,7 +2683,7 @@ function renderInventory() {
       cnt.className = 'count';
       cnt.textContent = String(st.count);
       cell.appendChild(cnt);
-      cell.title = BLOCK_DEFS[st.id].name;
+      cell.title = itemName(st.id);
     }
     cell.addEventListener('click', function () { clickSlot(inv, i); });
     grid.appendChild(cell);
@@ -2161,8 +2756,12 @@ function updateHud(dt) {
   if (hudTimer >= 0.5) {
     const fps = Math.round(frameCount / hudTimer);
     document.getElementById('hud-fps').textContent = fps + ' fps';
+    const biomeNames = ['سهول', 'صحراء', 'تلج', 'غابة', 'جبال'];
+    const bname = biomeNames[biomeAt(Math.floor(player.pos.x), Math.floor(player.pos.z))] || '';
+    const clock = isNight() ? 'ليل' : 'نهار';
     document.getElementById('hud-pos').textContent =
-      'X ' + player.pos.x.toFixed(1) + '  Y ' + player.pos.y.toFixed(1) + '  Z ' + player.pos.z.toFixed(1);
+      'X ' + player.pos.x.toFixed(1) + '  Y ' + player.pos.y.toFixed(1) + '  Z ' + player.pos.z.toFixed(1) +
+      '  · ' + bname + ' · ' + clock;
     frameCount = 0; hudTimer = 0;
   }
 }
@@ -2288,8 +2887,9 @@ function saveGame() {
       edits: Array.from(edits.entries()),
       player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch },
       slot: selectedSlot,
-      hot: hot.map(function (st) { return st ? [st.id, st.count] : null; }),
-      inv: inv.map(function (st) { return st ? [st.id, st.count] : null; })
+      health: health, hunger: hunger,
+      hot: hot.map(function (st) { return st ? [st.id, st.count, st.dur] : null; }),
+      inv: inv.map(function (st) { return st ? [st.id, st.count, st.dur] : null; })
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (err) {
@@ -2323,15 +2923,17 @@ function loadGame() {
       player.pitch = data.player.pitch || 0;
     }
     if (typeof data.slot === 'number') selectedSlot = data.slot;
+    if (typeof data.health === 'number') health = data.health;
+    if (typeof data.hunger === 'number') hunger = data.hunger;
 
     // نرجّع المخزن لو محفوظ (الحفظ القديم مكان فيه مخزن)
     if (data.hot && data.hot.length === 9) {
       hot.length = 0;
-      data.hot.forEach(function (pair) { hot.push(pair ? { id: pair[0], count: pair[1] } : null); });
+      data.hot.forEach(function (pair) { hot.push(pair ? { id: pair[0], count: pair[1], dur: pair[2] } : null); });
     }
     if (data.inv && data.inv.length === INV_SLOTS) {
       inv.length = 0;
-      data.inv.forEach(function (pair) { inv.push(pair ? { id: pair[0], count: pair[1] } : null); });
+      data.inv.forEach(function (pair) { inv.push(pair ? { id: pair[0], count: pair[1], dur: pair[2] } : null); });
     }
     return true;
   } catch (err) {
@@ -2361,6 +2963,829 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden) saveGame();
 });
 
+/* =========================================================
+   المرحلة 3 — الأغراض والأدوات والصناعة والفرن
+   ========================================================= */
+
+/* ---------- 1) أسماء وصور الأغراض ---------- */
+function itemName(id) {
+  if (id < 100) { const d = BLOCK_DEFS[id]; return d ? d.name : '؟'; }
+  const d = ITEM_DEFS[id];
+  return d ? d.name : '؟';
+}
+
+function stackOf(id) {
+  if (id < 100) return MAX_STACK;
+  const d = ITEM_DEFS[id];
+  return d && d.stack ? d.stack : 64;
+}
+
+function toolOf(id) {
+  const d = ITEM_DEFS[id];
+  return d && d.tool ? d.tool : null;
+}
+
+function foodOf(id) {
+  const d = ITEM_DEFS[id];
+  return d && d.food ? d.food : 0;
+}
+
+// صورة الغرض: بلوك = تكسشر من الأتلس · غرض = رسم بالكود
+const iconCache = {};
+function drawItemIcon(id) {
+  const cv = document.createElement('canvas');
+  cv.width = 16; cv.height = 16;
+  const c = cv.getContext('2d');
+  const px = function (x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); };
+
+  const WOOD_A = '#a97c4a', WOOD_B = '#7a5330';
+  const MAT = {
+    wood: ['#c39a63', '#9a7444'],
+    stone: ['#a8a8ae', '#7d7d85'],
+    iron: ['#e6e6ec', '#b4b4bc']
+  };
+  function handle(x0, y0) {
+    for (let i = 0; i < 7; i++) px(x0 + i, y0 - i, 2, 2, i % 2 ? WOOD_A : WOOD_B);
+  }
+  function toolIcon(kind, mat) {
+    const m = MAT[mat];
+    handle(4, 12);
+    if (kind === 'pick') {
+      px(8, 3, 6, 2, m[0]); px(9, 5, 5, 2, m[1]); px(12, 2, 2, 2, m[0]);
+      px(7, 5, 2, 2, m[1]);
+    } else if (kind === 'axe') {
+      px(8, 3, 5, 5, m[0]); px(9, 8, 4, 2, m[1]); px(12, 4, 2, 3, m[1]);
+    } else if (kind === 'shovel') {
+      px(9, 2, 5, 5, m[0]); px(10, 7, 3, 2, m[1]);
+    } else if (kind === 'sword') {
+      for (let i = 0; i < 8; i++) px(5 + i, 10 - i, 2, 2, i % 2 ? m[0] : m[1]);
+      px(3, 11, 4, 2, '#6b4527'); px(6, 9, 2, 2, '#6b4527');
+    }
+  }
+
+  switch (id) {
+    case ITEM_STICK: handle(4, 12); break;
+    case ITEM_COAL:  px(5, 5, 6, 6, '#26262a'); px(4, 6, 8, 4, '#26262a'); px(6, 6, 2, 2, '#4c4c56'); break;
+    case ITEM_IRON:  px(3, 6, 10, 5, '#dcdce4'); px(4, 5, 8, 2, '#f2f2f8'); px(3, 10, 10, 1, '#a8a8b4'); break;
+    case ITEM_GOLD:  px(3, 6, 10, 5, '#e8c34a'); px(4, 5, 8, 2, '#ffe89a'); px(3, 10, 10, 1, '#b08c1e'); break;
+    case ITEM_DIAMOND: {
+      for (let y = 0; y < 4; y++) px(5 - y, 4 + y, 6 + y * 2, 1, y % 2 ? '#7fe6dc' : '#4fc8c0');
+      for (let y = 0; y < 3; y++) px(4 + y, 8 + y, 8 - y * 2, 1, '#38a8a2');
+      break;
+    }
+    case ITEM_APPLE: px(4, 5, 8, 8, '#d63b3b'); px(3, 7, 10, 4, '#d63b3b'); px(5, 6, 2, 2, '#ff8a8a');
+      px(8, 2, 2, 3, '#5a3a20'); px(9, 2, 3, 2, '#4c9a3a'); break;
+    case ITEM_MEAT:  px(4, 5, 8, 7, '#c9556b'); px(5, 6, 6, 4, '#e07a8c'); px(9, 10, 3, 3, '#f0e6d0'); break;
+    case ITEM_COOKED:px(4, 5, 8, 7, '#8a4a24'); px(5, 6, 6, 4, '#b0662e'); px(9, 10, 3, 3, '#f0e6d0'); break;
+    case ITEM_PICK_WOOD:  toolIcon('pick', 'wood'); break;
+    case ITEM_PICK_STONE: toolIcon('pick', 'stone'); break;
+    case ITEM_PICK_IRON:  toolIcon('pick', 'iron'); break;
+    case ITEM_AXE_WOOD:   toolIcon('axe', 'wood'); break;
+    case ITEM_AXE_STONE:  toolIcon('axe', 'stone'); break;
+    case ITEM_AXE_IRON:   toolIcon('axe', 'iron'); break;
+    case ITEM_SHOVEL_WOOD: toolIcon('shovel', 'wood'); break;
+    case ITEM_SHOVEL_STONE:toolIcon('shovel', 'stone'); break;
+    case ITEM_SHOVEL_IRON: toolIcon('shovel', 'iron'); break;
+    case ITEM_SWORD_WOOD: toolIcon('sword', 'wood'); break;
+    case ITEM_SWORD_STONE:toolIcon('sword', 'stone'); break;
+    case ITEM_SWORD_IRON: toolIcon('sword', 'iron'); break;
+    default: px(6, 6, 4, 4, '#888'); break;
+  }
+  return cv;
+}
+
+// صورة غرض جاهزة (بنرسمها مرة وننسخها)
+function cachedIcon(id) {
+  if (iconCache[id]) return iconCache[id];
+  let cv;
+  if (id < 100) {
+    const def = BLOCK_DEFS[id];
+    cv = document.createElement('canvas');
+    cv.width = 16; cv.height = 16;
+    const tx = (def.top % ATLAS_COLS) * TILE_PX;
+    const ty = Math.floor(def.top / ATLAS_COLS) * TILE_PX;
+    cv.getContext('2d').drawImage(atlasCanvas, tx, ty, 16, 16, 0, 0, 16, 16);
+  } else {
+    cv = drawItemIcon(id);
+  }
+  iconCache[id] = cv;
+  return cv;
+}
+
+/* ---------- 2) الوصفات ---------- */
+const RECIPES = [];
+function recipe(out, n, need) { RECIPES.push({ out: out, n: n, need: need }); }
+
+// خشب: جذع → ألواح، ألواح → عصايات
+[[OAK_LOG, OAK_PLANKS], [BIRCH_LOG, BIRCH_PLANKS], [SPRUCE_LOG, SPRUCE_PLANKS]].forEach(function (pair) {
+  recipe(pair[1], 4, [[pair[0], 1]]);
+});
+recipe(ITEM_STICK, 4, [[OAK_PLANKS, 2]]);
+recipe(ITEM_STICK, 4, [[BIRCH_PLANKS, 2]]);
+recipe(ITEM_STICK, 4, [[SPRUCE_PLANKS, 2]]);
+
+// الأدوات: 3 من المادة + 2 عصاية للفأس، 3 للبلطة، 1 للمجرفة، 2 للسيف
+const TOOL_MATS = [
+  { mat: OAK_PLANKS, pick: ITEM_PICK_WOOD, axe: ITEM_AXE_WOOD, shovel: ITEM_SHOVEL_WOOD, sword: ITEM_SWORD_WOOD },
+  { mat: COBBLE, pick: ITEM_PICK_STONE, axe: ITEM_AXE_STONE, shovel: ITEM_SHOVEL_STONE, sword: ITEM_SWORD_STONE },
+  { mat: ITEM_IRON, pick: ITEM_PICK_IRON, axe: ITEM_AXE_IRON, shovel: ITEM_SHOVEL_IRON, sword: ITEM_SWORD_IRON }
+];
+TOOL_MATS.forEach(function (m) {
+  recipe(m.pick, 1, [[m.mat, 3], [ITEM_STICK, 2]]);
+  recipe(m.axe, 1, [[m.mat, 3], [ITEM_STICK, 2]]);
+  recipe(m.shovel, 1, [[m.mat, 1], [ITEM_STICK, 2]]);
+  recipe(m.sword, 1, [[m.mat, 2], [ITEM_STICK, 1]]);
+});
+
+// مشاعل وفرن وطوب
+recipe(TORCH, 4, [[ITEM_COAL, 1], [ITEM_STICK, 1]]);
+recipe(FURNACE, 1, [[COBBLE, 8]]);
+recipe(BRICKS, 1, [[CLAY, 4]]);
+recipe(STONE_BRICKS, 4, [[STONE, 4]]);
+recipe(GLASS, 1, [[SAND, 1]]);
+
+function canCraft(r) {
+  for (let i = 0; i < r.need.length; i++) {
+    if (countItem(r.need[i][0]) < r.need[i][1]) return false;
+  }
+  return true;
+}
+
+function craft(r) {
+  if (!canCraft(r)) return false;
+  for (let i = 0; i < r.need.length; i++) {
+    for (let k = 0; k < r.need[i][1]; k++) consumeItem(r.need[i][0]);
+  }
+  addItem(r.out, r.n);
+  playCraftSound();
+  renderCrafting();
+  return true;
+}
+
+/* ---------- 3) شاشة الصناعة ---------- */
+let craftOpen = false;
+
+function renderCrafting() {
+  const list = document.getElementById('craft-list');
+  if (!list) return;
+  list.innerHTML = '';
+  for (let i = 0; i < RECIPES.length; i++) {
+    const r = RECIPES[i];
+    const row = document.createElement('div');
+    row.className = 'recipe' + (canCraft(r) ? '' : ' locked');
+
+    const ic = document.createElement('div');
+    ic.className = 'ricon';
+    ic.appendChild(itemIcon(r.out));
+    row.appendChild(ic);
+
+    const txt = document.createElement('div');
+    txt.className = 'rtext';
+    const nm = document.createElement('div');
+    nm.className = 'rname';
+    nm.textContent = itemName(r.out) + (r.n > 1 ? ' ×' + r.n : '');
+    txt.appendChild(nm);
+    const need = document.createElement('div');
+    need.className = 'rneed';
+    need.textContent = 'يحتاج: ' + r.need.map(function (p) {
+      return itemName(p[0]) + ' ×' + p[1] + ' (' + countItem(p[0]) + ')';
+    }).join(' · ');
+    txt.appendChild(need);
+    row.appendChild(txt);
+
+    row.addEventListener('click', function () { craft(r); });
+    list.appendChild(row);
+  }
+}
+
+function toggleCrafting(force) {
+  const open = (force === undefined) ? !craftOpen : force;
+  if (open === craftOpen) return;
+  craftOpen = open;
+  document.getElementById('crafting').classList.toggle('hidden', !craftOpen);
+  if (craftOpen) {
+    if (document.pointerLockElement) document.exitPointerLock();
+    overlay.classList.add('hidden');
+    renderCrafting();
+  } else {
+    lockPointer();
+  }
+}
+
+/* ---------- 4) الفرن ---------- */
+const SMELT = [
+  { in: IRON_ORE, out: ITEM_IRON, name: 'حديد' },
+  { in: GOLD_ORE, out: ITEM_GOLD, name: 'دهب' },
+  { in: SAND, out: GLASS, name: 'زجاج' },
+  { in: COBBLE, out: STONE, name: 'حجر' },
+  { in: ITEM_MEAT, out: ITEM_COOKED, name: 'لحمة مشوية' }
+];
+let furnaceOpen = false;
+
+function renderFurnace() {
+  const list = document.getElementById('smelt-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const coal = countItem(ITEM_COAL);
+  const head = document.createElement('div');
+  head.className = 'furnace-fuel';
+  head.textContent = 'وقود عندك: فحم ×' + coal;
+  list.appendChild(head);
+
+  for (let i = 0; i < SMELT.length; i++) {
+    const s = SMELT[i];
+    const row = document.createElement('div');
+    row.className = 'recipe' + (countItem(s.in) > 0 && coal > 0 ? '' : ' locked');
+    const ic = document.createElement('div');
+    ic.className = 'ricon';
+    ic.appendChild(itemIcon(s.out));
+    row.appendChild(ic);
+    const txt = document.createElement('div');
+    txt.className = 'rtext';
+    const nm = document.createElement('div');
+    nm.className = 'rname';
+    nm.textContent = itemName(s.out);
+    txt.appendChild(nm);
+    const need = document.createElement('div');
+    need.className = 'rneed';
+    need.textContent = itemName(s.in) + ' (' + countItem(s.in) + ') + فحم ×1';
+    txt.appendChild(need);
+    row.appendChild(txt);
+    row.addEventListener('click', function () { smeltOne(s); });
+    list.appendChild(row);
+  }
+}
+
+function smeltOne(s) {
+  if (countItem(s.in) <= 0 || countItem(ITEM_COAL) <= 0) return false;
+  consumeItem(s.in);
+  consumeItem(ITEM_COAL);
+  addItem(s.out, 1);
+  playCraftSound();
+  renderFurnace();
+  return true;
+}
+
+function toggleFurnace(force) {
+  const open = (force === undefined) ? !furnaceOpen : force;
+  if (open === furnaceOpen) return;
+  furnaceOpen = open;
+  document.getElementById('furnace').classList.toggle('hidden', !furnaceOpen);
+  if (furnaceOpen) {
+    if (document.pointerLockElement) document.exitPointerLock();
+    overlay.classList.add('hidden');
+    renderFurnace();
+  } else {
+    lockPointer();
+  }
+}
+
+/* ---------- 5) الأدوات: نوع البلوك ومضاعف السرعة ---------- */
+function blockClass(id) {
+  if (id === STONE || id === COBBLE || id === MOSSY_COBBLE || id === STONE_BRICKS ||
+      id === COAL_ORE || id === IRON_ORE || id === GOLD_ORE || id === DIAMOND_ORE ||
+      id === OBSIDIAN || id === BEDROCK || id === FURNACE || id === BRICKS || id === SANDSTONE) return 'stone';
+  if (id === OAK_LOG || id === BIRCH_LOG || id === SPRUCE_LOG || id === OAK_PLANKS ||
+      id === BIRCH_PLANKS || id === SPRUCE_PLANKS) return 'wood';
+  if (id === DIRT || id === GRASS || id === SAND || id === GRAVEL || id === CLAY || id === SNOW) return 'dirt';
+  if (id === OAK_LEAVES || id === BIRCH_LEAVES || id === SPRUCE_LEAVES || id === TALL_GRASS ||
+      id === FLOWER_RED || id === FLOWER_YELLOW || id === CACTUS) return 'plant';
+  return 'other';
+}
+
+function toolMatches(tool, cls) {
+  if (tool.type === 'pick') return cls === 'stone';
+  if (tool.type === 'axe') return cls === 'wood';
+  if (tool.type === 'shovel') return cls === 'dirt';
+  if (tool.type === 'sword') return cls === 'plant';
+  return false;
+}
+
+// الأداة الماسكة دلوقتي (من الخانة المختارة)
+function activeTool() {
+  const st = hot[selectedSlot];
+  if (!st) return null;
+  return toolOf(st.id);
+}
+
+// ننقص عمر الأداة لما نكسر بلوك
+function wearTool() {
+  const st = hot[selectedSlot];
+  if (!st) return;
+  const tool = toolOf(st.id);
+  if (!tool) return;
+  st.dur = (st.dur === undefined ? tool.dur : st.dur) - 1;
+  if (st.dur <= 0) {
+    hot[selectedSlot] = null;
+    playBreakToolSound();
+  }
+  renderHotbar();
+}
+
+/* ---------- 6) الأكل ---------- */
+function eatSelected() {
+  const st = hot[selectedSlot];
+  if (!st) return false;
+  const food = foodOf(st.id);
+  if (!food) return false;
+  if (hunger >= MAX_HUNGER && health >= MAX_HEALTH) return false;
+  hunger = Math.min(MAX_HUNGER, hunger + food);
+  health = Math.min(MAX_HEALTH, health + Math.ceil(food / 3));
+  consumeItem(st.id);
+  playEatSound();
+  renderStats();
+  return true;
+}
+
+/* =========================================================
+   المرحلة 3 — الصحة والجوع والوحوش والأصوات والإعدادات
+   ========================================================= */
+
+/* ---------- 7) صورة الغرض للواجهة ---------- */
+function itemIcon(id) {
+  const src = cachedIcon(id);
+  const cv = document.createElement('canvas');
+  cv.width = 16; cv.height = 16;
+  cv.getContext('2d').drawImage(src, 0, 0);
+  return cv;
+}
+
+/* ---------- 8) الصحة والجوع ---------- */
+let health = 20, hunger = 20;
+const MAX_HEALTH = 20, MAX_HUNGER = 20;
+let fallPeakY = null;            // أعلى نقطة وصلها اللاعب وهو طاير
+let wasOnGround = true;
+let drownTimer = 0;
+let lastHurtAt = 0;
+let dead = false;
+
+function renderStats() {
+  const hWrap = document.getElementById('hearts');
+  const gWrap = document.getElementById('hunger-bar');
+  if (!hWrap || !gWrap) return;
+  hWrap.innerHTML = '';
+  gWrap.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const d = document.createElement('div');
+    d.className = 'pip heart' + (health > i * 2 ? '' : ' off') + (health === i * 2 + 1 ? ' half' : '');
+    hWrap.appendChild(d);
+    const g = document.createElement('div');
+    g.className = 'pip food' + (hunger > i * 2 ? '' : ' off') + (hunger === i * 2 + 1 ? ' half' : '');
+    gWrap.appendChild(g);
+  }
+}
+
+function damagePlayer(amount, cause) {
+  if (dead || amount <= 0) return;
+  health -= amount;
+  const now = performance.now();
+  if (now - lastHurtAt > 120) { playHurtSound(); lastHurtAt = now; }
+  const flash = document.getElementById('hurt-flash');
+  if (flash) {
+    flash.style.opacity = '0.45';
+    setTimeout(function () { flash.style.opacity = '0'; }, 130);
+  }
+  renderStats();
+  if (health <= 0) { health = 0; die(cause); }
+}
+
+function die(cause) {
+  if (dead) return;
+  dead = true;
+  mouseLeft = mouseRight = false;
+  const el = document.getElementById('death');
+  if (el) {
+    el.classList.remove('hidden');
+    const c = document.getElementById('death-cause');
+    if (c) c.textContent = cause || '';
+  }
+  if (document.pointerLockElement) document.exitPointerLock();
+  playDeathSound();
+}
+
+function respawnPlayer() {
+  dead = false;
+  health = MAX_HEALTH;
+  hunger = MAX_HUNGER;
+  breath = 1;
+  fallPeakY = null;
+  const el = document.getElementById('death');
+  if (el) el.classList.add('hidden');
+  const sp = findSpawn();
+  player.pos.set(sp.x, sp.y, sp.z);
+  player.vel.set(0, 0, 0);
+  renderStats();
+  saveGame();
+  if (!touchMode) lockPointer();
+}
+
+function updateHealth(dt) {
+  if (dead) return;
+
+  // وقع من عالي: نحسب المسافة لما ينزل
+  if (!player.onGround) {
+    if (fallPeakY === null || player.pos.y > fallPeakY) fallPeakY = player.pos.y;
+  } else {
+    if (fallPeakY !== null && wasOnGround === false) {
+      const dist = fallPeakY - player.pos.y;
+      if (dist > 3.4) damagePlayer(Math.floor(dist - 3), 'وقعت من عالي');
+    }
+    fallPeakY = null;
+  }
+  wasOnGround = player.onGround;
+
+  // الغرق: لما النَفَس يخلص
+  if (player.headUnder && breath <= 0.001) {
+    drownTimer += dt;
+    if (drownTimer > 1.2) { drownTimer = 0; damagePlayer(2, 'غرقان'); }
+  } else {
+    drownTimer = 0;
+  }
+
+  // الجوع بينزل مع الحركة والشغل
+  const moving = Math.abs(player.vel.x) + Math.abs(player.vel.z) > 0.5;
+  const sprinting = keys['ShiftLeft'] || keys['ShiftRight'];
+  hungerDrain += dt * (sprinting && moving ? 0.055 : (moving ? 0.022 : 0.008));
+  if (hungerDrain >= 1) {
+    hungerDrain = 0;
+    hunger = Math.max(0, hunger - 1);
+    renderStats();
+  }
+  // جوع شديد = الصحة بتنزل
+  if (hunger <= 0) {
+    starveTimer += dt;
+    if (starveTimer > 4) { starveTimer = 0; damagePlayer(1, 'جوع'); }
+  } else {
+    starveTimer = 0;
+  }
+
+  // صوت الخطوات
+  if (player.onGround && moving && !player.inWater) {
+    footTimer += dt * (sprinting ? 1.7 : 1.15);
+    if (footTimer >= 0.42) {
+      footTimer = 0;
+      const under = getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y - 0.2), Math.floor(player.pos.z));
+      playFootstep(under);
+    }
+  } else {
+    footTimer = 0.3;
+  }
+}
+let hungerDrain = 0, starveTimer = 0, footTimer = 0;
+
+/* ---------- 9) الوحوش ---------- */
+const MOB_TYPES = {
+  sheep:  { name: 'خروف', hp: 8, w: 0.85, h: 1.05, body: 0xf2f2f2, head: 0xe4dccc, hostile: false, speed: 1.1, drops: [[WOOL_WHITE, 1]] },
+  pig:    { name: 'خنزير', hp: 8, w: 0.85, h: 0.9, body: 0xe09696, head: 0xd08484, hostile: false, speed: 1.2, drops: [[ITEM_MEAT, 1]] },
+  zombie: { name: 'زومبي', hp: 14, w: 0.6, h: 1.75, body: 0x4d7a4d, head: 0x6a9a6a, hostile: true, speed: 2.4, drops: [[ITEM_MEAT, 1]] }
+};
+
+const mobs = [];
+let mobTimer = 0;
+let mobHitCooldown = 0;
+
+function buildMobMesh(type) {
+  const t = MOB_TYPES[type];
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshBasicMaterial({ color: t.body });
+  const headMat = new THREE.MeshBasicMaterial({ color: t.head });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h * 0.55, t.w * 1.35), bodyMat);
+  body.position.y = t.h * 0.6;
+  g.add(body);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(t.w * 0.8, t.w * 0.8, t.w * 0.8), headMat);
+  head.position.set(0, t.h * 0.98, -t.w * 0.8);
+  g.add(head);
+
+  const legGeo = new THREE.BoxGeometry(t.w * 0.22, t.h * 0.34, t.w * 0.22);
+  const spots = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+  for (let i = 0; i < spots.length; i++) {
+    const leg = new THREE.Mesh(legGeo, bodyMat);
+    leg.position.set(spots[i][0] * t.w * 0.3, t.h * 0.17, spots[i][1] * t.w * 0.45);
+    g.add(leg);
+  }
+  g.userData.bodyMat = bodyMat;
+  g.userData.headMat = headMat;
+  g.userData.baseBody = new THREE.Color(t.body);
+  g.userData.baseHead = new THREE.Color(t.head);
+  return g;
+}
+
+function spawnMob(type, x, y, z) {
+  const t = MOB_TYPES[type];
+  const m = {
+    type: type, pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(0, 0, 0),
+    yaw: Math.random() * Math.PI * 2, hp: t.hp, w: t.w, h: t.h,
+    onGround: false, wander: 0, flee: 0, attack: 0, light: 1, lightTimer: 0,
+    mesh: buildMobMesh(type)
+  };
+  m.mesh.position.copy(m.pos);
+  scene.add(m.mesh);
+  mobs.push(m);
+  return m;
+}
+
+function removeMob(i) {
+  const m = mobs[i];
+  scene.remove(m.mesh);
+  m.mesh.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
+  mobs.splice(i, 1);
+}
+
+// هل السما مكشوفة فوق المكان ده؟ (لو لأ يبقى مكان مظلم)
+function skyOpenAt(x, y, z) {
+  for (let yy = y + 1; yy < WORLD_H; yy++) {
+    if (isOpaqueBlock(getBlock(x, yy, z))) return false;
+  }
+  return true;
+}
+
+function trySpawnMob() {
+  if (mobs.length >= 16) return;
+  const ang = Math.random() * Math.PI * 2;
+  const dist = 14 + Math.random() * 16;
+  const x = Math.floor(player.pos.x + Math.cos(ang) * dist);
+  const z = Math.floor(player.pos.z + Math.sin(ang) * dist);
+  if (x < 4 || z < 4 || x >= WORLD_W - 4 || z >= WORLD_D - 4) return;
+  const h = highestSolid(x, z);
+  if (h <= 1 || h >= WORLD_H - 3) return;
+  const ground = getBlock(x, h - 1, z);
+  if (!isSolid(ground) || isSolid(getBlock(x, h, z)) || isSolid(getBlock(x, h + 1, z))) return;
+
+  const open = skyOpenAt(x, h, z);
+  const dark = !open || isNight();
+  const near = Math.hypot(x - player.pos.x, z - player.pos.z) < 26;
+
+  if (dark) {
+    // زومبي في الضلمة أو بالليل
+    if (mobs.filter(function (m) { return m.type === 'zombie'; }).length >= 8) return;
+    spawnMob('zombie', x + 0.5, h, z + 0.5);
+  } else if (ground === GRASS || ground === SNOW) {
+    if (mobs.filter(function (m) { return m.type !== 'zombie'; }).length >= 8) return;
+    if (!near) return;
+    spawnMob(Math.random() < 0.5 ? 'sheep' : 'pig', x + 0.5, h, z + 0.5);
+  }
+}
+
+function mobAABB(m) {
+  return {
+    min: new THREE.Vector3(m.pos.x - m.w / 2, m.pos.y, m.pos.z - m.w / 2),
+    max: new THREE.Vector3(m.pos.x + m.w / 2, m.pos.y + m.h, m.pos.z + m.w / 2)
+  };
+}
+
+// تقاطع شعاع مع صندوق (بيرجّع المسافة أو -1)
+function rayBox(origin, dir, box, maxDist) {
+  let tmin = 0, tmax = maxDist;
+  const o = [origin.x, origin.y, origin.z], d = [dir.x, dir.y, dir.z];
+  const lo = [box.min.x, box.min.y, box.min.z], hi = [box.max.x, box.max.y, box.max.z];
+  for (let a = 0; a < 3; a++) {
+    if (Math.abs(d[a]) < 1e-8) {
+      if (o[a] < lo[a] || o[a] > hi[a]) return -1;
+      continue;
+    }
+    let t1 = (lo[a] - o[a]) / d[a], t2 = (hi[a] - o[a]) / d[a];
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+    if (t1 > tmin) tmin = t1;
+    if (t2 < tmax) tmax = t2;
+    if (tmin > tmax) return -1;
+  }
+  return tmin;
+}
+
+// الضربة على وحش (بترجّع true لو حصلت)
+function tryHitMob() {
+  if (mobHitCooldown > 0) return false;
+  const origin = camera.position, dir = lookDirection();
+  let best = -1, bestT = 4.2;
+  for (let i = 0; i < mobs.length; i++) {
+    const t = rayBox(origin, dir, mobAABB(mobs[i]), bestT);
+    if (t >= 0 && t < bestT) { bestT = t; best = i; }
+  }
+  if (best < 0) return false;
+
+  const m = mobs[best];
+  const tool = activeTool();
+  let dmg = 4;
+  if (tool && tool.type === 'sword') dmg = 6;
+  m.hp -= dmg;
+  mobHitCooldown = 0.35;
+  m.flee = 3.5;
+  // دفع للخلف
+  const dx = m.pos.x - player.pos.x, dz = m.pos.z - player.pos.z;
+  const len = Math.hypot(dx, dz) || 1;
+  m.vel.x = dx / len * 5.5;
+  m.vel.z = dz / len * 5.5;
+  m.vel.y = 3.2;
+  playHitSound();
+  if (m.hp <= 0) {
+    const t = MOB_TYPES[m.type];
+    for (let d = 0; d < t.drops.length; d++) addItem(t.drops[d][0], t.drops[d][1]);
+    spawnBreakParticles(Math.floor(m.pos.x), Math.floor(m.pos.y + 0.5), Math.floor(m.pos.z), DIRT);
+    removeMob(best);
+    renderHotbar();
+  }
+  return true;
+}
+
+function updateMobs(dt) {
+  mobHitCooldown = Math.max(0, mobHitCooldown - dt);
+
+  // توليد جديد
+  mobTimer += dt;
+  if (mobTimer > 2.2) { mobTimer = 0; trySpawnMob(); }
+
+  for (let i = mobs.length - 1; i >= 0; i--) {
+    const m = mobs[i];
+    const t = MOB_TYPES[m.type];
+
+    // بعيد أوي: نشيله
+    const distP = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z);
+    if (distP > 56 || m.pos.y < -4) { removeMob(i); continue; }
+
+    // إضاءة الوحش (كل نص ثانية)
+    m.lightTimer += dt;
+    if (m.lightTimer > 0.5) {
+      m.lightTimer = 0;
+      m.light = skyOpenAt(Math.floor(m.pos.x), Math.floor(m.pos.y), Math.floor(m.pos.z))
+        ? Math.max(0.35, dayFactor) : 0.45;
+      m.mesh.userData.bodyMat.color.copy(m.mesh.userData.baseBody).multiplyScalar(m.light);
+      m.mesh.userData.headMat.color.copy(m.mesh.userData.baseHead).multiplyScalar(m.light);
+    }
+
+    // الذكاء: عدواني بيجري ورا اللاعب، هادي بيتنطط عشوائي
+    let speed = 0, dirX = 0, dirZ = 0;
+    m.wander -= dt;
+    m.flee = Math.max(0, m.flee - dt);
+    m.attack = Math.max(0, m.attack - dt);
+
+    if (t.hostile && m.flee <= 0 && distP < 18) {
+      const dx = player.pos.x - m.pos.x, dz = player.pos.z - m.pos.z;
+      const len = Math.hypot(dx, dz) || 1;
+      dirX = dx / len; dirZ = dz / len;
+      speed = t.speed;
+      if (distP < 1.7 && m.attack <= 0) {
+        m.attack = 1.3;
+        damagePlayer(3, 'الزومبي ضربك');
+      }
+    } else if (m.flee > 0) {
+      const dx = m.pos.x - player.pos.x, dz = m.pos.z - player.pos.z;
+      const len = Math.hypot(dx, dz) || 1;
+      dirX = dx / len; dirZ = dz / len;
+      speed = t.speed * 1.3;
+    } else {
+      if (m.wander <= 0) {
+        m.wander = 1.5 + Math.random() * 3;
+        m.yaw = Math.random() * Math.PI * 2;
+        m.moving = Math.random() < 0.65;
+      }
+      if (m.moving) { dirX = -Math.sin(m.yaw); dirZ = -Math.cos(m.yaw); speed = t.speed * 0.45; }
+    }
+
+    // فيزياء
+    m.vel.y -= 22 * dt;
+    const nx = m.pos.x + dirX * speed * dt + m.vel.x * dt;
+    const nz = m.pos.z + dirZ * speed * dt + m.vel.z * dt;
+    m.vel.x *= Math.max(0, 1 - dt * 6);
+    m.vel.z *= Math.max(0, 1 - dt * 6);
+
+    const feetBlock = getBlock(Math.floor(nx), Math.floor(m.pos.y + 0.1), Math.floor(nz));
+    const headBlock = getBlock(Math.floor(nx), Math.floor(m.pos.y + m.h * 0.85), Math.floor(nz));
+    if (!isSolid(feetBlock) && !isSolid(headBlock)) {
+      m.pos.x = nx; m.pos.z = nz;
+    } else if (m.onGround && !isSolid(getBlock(Math.floor(nx), Math.floor(m.pos.y + 1.1), Math.floor(nz))) &&
+               !isSolid(getBlock(Math.floor(nx), Math.floor(m.pos.y + 1.1 + m.h * 0.85), Math.floor(nz)))) {
+      m.pos.y += 1.05;         // يطلع على البلوك اللي قدامه
+      m.pos.x = nx; m.pos.z = nz;
+    }
+
+    const ny = m.pos.y + m.vel.y * dt;
+    const below = getBlock(Math.floor(m.pos.x), Math.floor(ny), Math.floor(m.pos.z));
+    if (m.vel.y <= 0 && isSolid(below)) {
+      m.pos.y = Math.floor(ny) + 1;
+      m.vel.y = 0;
+      m.onGround = true;
+    } else {
+      m.pos.y = ny;
+      m.onGround = false;
+    }
+
+    m.mesh.position.set(m.pos.x, m.pos.y, m.pos.z);
+    const face = (t.hostile && distP < 18) ? Math.atan2(player.pos.x - m.pos.x, player.pos.z - m.pos.z) : Math.atan2(-dirX, -dirZ);
+    m.mesh.rotation.y = face;
+  }
+}
+
+/* ---------- 10) أصوات جديدة ---------- */
+let soundOn = true;
+
+function playFootstep(id) {
+  if (!soundOn) return;
+  const base = BLOCK_SOUND[id] || 320;
+  playNoise(base * 0.45, 0.06, 0.045, 1.2);
+}
+function playHitSound() {
+  if (!soundOn) return;
+  playNoise(760, 0.09, 0.13, 2.2);
+  playNoise(320, 0.12, 0.08, 1.1);
+}
+function playHurtSound() {
+  if (!soundOn) return;
+  playNoise(170, 0.22, 0.16, 0.7);
+}
+function playCraftSound() {
+  if (!soundOn) return;
+  playNoise(620, 0.07, 0.09, 3);
+  setTimeout(function () { playNoise(880, 0.08, 0.07, 3); }, 70);
+}
+function playEatSound() {
+  if (!soundOn) return;
+  playNoise(240, 0.1, 0.1, 1.4);
+}
+function playBreakToolSound() {
+  if (!soundOn) return;
+  playNoise(1100, 0.18, 0.12, 2);
+}
+function playDeathSound() {
+  if (!soundOn) return;
+  playNoise(120, 0.6, 0.2, 0.6);
+}
+
+// صوت محيط هادي (درون منخفض) — بيشتغل مرة واحدة مع أول ضغطة
+let ambientStarted = false;
+function startAmbient() {
+  if (ambientStarted || !audioCtx || !soundOn) return;
+  ambientStarted = true;
+  const g = audioCtx.createGain();
+  g.gain.value = 0.018;
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 320;
+  const o1 = audioCtx.createOscillator();
+  o1.type = 'sine'; o1.frequency.value = 58;
+  const o2 = audioCtx.createOscillator();
+  o2.type = 'sine'; o2.frequency.value = 87;
+  const lfo = audioCtx.createOscillator();
+  lfo.type = 'sine'; lfo.frequency.value = 0.07;
+  const lfoGain = audioCtx.createGain();
+  lfoGain.gain.value = 0.012;
+  lfo.connect(lfoGain);
+  lfoGain.connect(g.gain);
+  o1.connect(lp); o2.connect(lp);
+  lp.connect(g);
+  g.connect(audioCtx.destination);
+  o1.start(); o2.start(); lfo.start();
+  ambientStarted = true;
+}
+
+/* ---------- 11) الإعدادات ---------- */
+let mouseSens = 0.0022;
+
+function wireUI() {
+  const rb = document.getElementById('respawn-btn');
+  if (rb) rb.addEventListener('click', function (e) { e.stopPropagation(); respawnPlayer(); });
+  const st = document.getElementById('settings');
+  if (st) st.addEventListener('click', function (e) { e.stopPropagation(); });
+  const bc = document.getElementById('btn-craft');
+  if (bc) bc.addEventListener('click', function (e) { e.preventDefault(); toggleCrafting(); });
+}
+
+function setupSettings() {
+  const rd = document.getElementById('set-rd');
+  const snd = document.getElementById('set-sound');
+  const sens = document.getElementById('set-sens');
+  if (!rd || !snd || !sens) return;
+  rd.value = String(RENDER_DISTANCE);
+  sens.value = String(Math.round(mouseSens * 10000));
+  rd.addEventListener('input', function () {
+    RENDER_DISTANCE = Math.max(2, Math.min(6, parseInt(rd.value, 10) || 4));
+    streamChunks(true);
+  });
+  snd.addEventListener('change', function () {
+    soundOn = snd.checked;
+    if (audioCtx && !soundOn) { /* نسكت كل حاجة */ }
+  });
+  sens.addEventListener('input', function () {
+    mouseSens = Math.max(0.0005, Math.min(0.0035, parseInt(sens.value, 10) / 10000));
+  });
+}
+
+// تلميح أول مرة
+function showFirstHint() {
+  let seen = false;
+  try { seen = localStorage.getItem('origin_hint_seen') === '1'; } catch (e) {}
+  if (seen) return;
+  const el = document.getElementById('first-hint');
+  if (!el) return;
+  el.classList.remove('hidden');
+  const btn = document.getElementById('hint-ok');
+  if (btn) btn.addEventListener('click', function () {
+    el.classList.add('hidden');
+    try { localStorage.setItem('origin_hint_seen', '1'); } catch (e) {}
+  });
+}
+
 /* ---------- 12) الحلقة الرئيسية ---------- */
 let lastTime = performance.now();
 
@@ -2375,6 +3800,8 @@ function animate() {
   if (locked || touchMode) {
     updatePlayer(dt);
     updateBreath(dt);
+    updateHealth(dt);
+    updateMobs(dt);
 
     // الكسر التدريجي (شقوق على البلوك) واحنا ماسكين الكليك الشمال
     updateBreaking(dt);
@@ -2394,6 +3821,7 @@ function animate() {
     updateTarget();
   }
 
+  updateDayNight(dt);
   updateParticles(dt);
   streamFrame++;
   if (streamFrame % 3 === 0) streamChunks(false);   // نحمّل/نفضي الأجزاء حوالين اللاعب
@@ -2417,6 +3845,10 @@ function start() {
 
   streamChunks(true);        // نجهز كل الأجزاء حوالين اللاعب مرة واحدة
   buildHotbarUI();
+  renderStats();
+  setupSettings();
+  wireUI();
+  showFirstHint();
   setupTouchControls();
   camera.position.set(player.pos.x, player.pos.y + player.height - EYE_OFFSET, player.pos.z);
   camera.rotation.y = player.yaw;
@@ -2451,11 +3883,28 @@ window.ORIGIN = {
   getHeldStack: function () { return heldStack; },
   getBreath: function () { return breath; },
   updateBreath: updateBreath,
+  // إضاءة
+  lightAt: function (x, y, z) {
+    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+    const win = buildWindowData(cx, cz);
+    computeLight(cx, cz, win.pad, win.yTop);
+    const i = winIdx(x - cx * CHUNK, y, z - cz * CHUNK);
+    return { sky: lightSky[i], blk: lightBlk[i] };
+  },
+  setWorldTime: function (t) { worldTime = t; updateDayNight(0); },
+  getWorldTime: function () { return worldTime; },
+  getDayFactor: function () { return dayFactor; },
+  isNight: isNight,
+  placeBlock: function (x, y, z, id) { setBlockRaw(x, y, z, id); recordEdit(x, y, z, id); markDirty(x, z); markLightDirty(x, z); },
+  sourceCount: function () { let n = 0; sourcesByChunk.forEach(function (m) { n += m.size; }); return n; },
   resetWorld: resetWorld,
   isTouch: function () { return touchMode; },
   particleCount: function () { return particles.length; },
   setMouse: function (left, right) { mouseLeft = !!left; mouseRight = !!right; },
   stepBreaking: function (dt) { updateBreaking(dt); },
+  getBreakProgress: function () { return breakProgress; },
+  setTarget: function (x, y, z) { target = { x: x, y: y, z: z, id: getBlock(x, y, z), normal: [0, 1, 0] }; },
+  wearTool: wearTool,
   selectSlot: function (i) { selectedSlot = i; updateHotbarUI(); },
   look: function (yaw, pitch) {
     player.yaw = yaw; player.pitch = pitch;
@@ -2470,6 +3919,32 @@ window.ORIGIN = {
     player.vel.set(0, 0, 0);
     camera.position.set(player.pos.x, player.pos.y + player.height - EYE_OFFSET, player.pos.z);
   },
+  // أدوات المرحلة 3 للاختبار
+  craft: function (i) { return craft(RECIPES[i]); },
+  recipes: function () { return RECIPES.map(function (r) { return { out: r.out, n: r.n, need: r.need, can: canCraft(r) }; }); },
+  smelt: function (i) { return smeltOne(SMELT[i]); },
+  toggleCrafting: toggleCrafting,
+  toggleFurnace: toggleFurnace,
+  isCraftOpen: function () { return craftOpen; },
+  isFurnaceOpen: function () { return furnaceOpen; },
+  getHealth: function () { return health; },
+  getHunger: function () { return hunger; },
+  damage: function (n) { damagePlayer(n, 'اختبار'); },
+  eat: eatSelected,
+  isDead: function () { return dead; },
+  respawnPlayer: respawnPlayer,
+  mobs: mobs,
+  mobCount: function () { return mobs.length; },
+  spawnMob: spawnMob,
+  updateMobs: updateMobs,
+  hitMob: tryHitMob,
+  updateHealth: updateHealth,
+  itemName: itemName,
+  stackOf: stackOf,
+  toolOf: toolOf,
+  blockClass: blockClass,
+  activeTool: activeTool,
+  giveItem: function (id, n) { addItem(id, n || 1); },
   stats: function () {
     return {
       calls: renderer.info.render.calls,
