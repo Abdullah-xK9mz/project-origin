@@ -767,6 +767,159 @@ function buildPyramid(data, cx, cz, s) {
   return top;
 }
 
+/* ---------- القرى: بيوت صغيرة ومسارات بينها ---------- */
+// كل خلية 160 بلوك فيها قرية واحدة على الأكثر، فالقرى بتتوزّع على الخريطة كلها
+const VILLAGE_CELL = 128;
+
+function villageAtCell(cellX, cellZ) {
+  const px = cellX * VILLAGE_CELL, pz = cellZ * VILLAGE_CELL;
+  if (px < 0 || pz < 0 || px >= WORLD_W || pz >= WORLD_D) return null;
+  if (hash2(cellX * 313 + 91, cellZ * 271 + 17) > 0.85) return null;
+
+  const margin = 30;
+  const cx = px + margin + Math.floor(hash2(cellX + 5, cellZ + 9) * (VILLAGE_CELL - 2 * margin));
+  const cz = pz + margin + Math.floor(hash2(cellX + 21, cellZ + 33) * (VILLAGE_CELL - 2 * margin));
+  if (cx < 40 || cz < 40 || cx >= WORLD_W - 40 || cz >= WORLD_D - 40) return null;
+
+  let hi = -1, lo = 999;
+  for (let a = -13; a <= 13; a += 4) {
+    for (let b = -13; b <= 13; b += 4) {
+      const hh = terrainHeight(cx + a, cz + b);
+      if (hh > hi) hi = hh;
+      if (hh < lo) lo = hh;
+    }
+  }
+  if (hi <= WATER_LEVEL + 2) return null;
+  if (hi - lo > 5) return null;
+
+  const n = 4 + Math.floor(hash2(cellX + 3, cellZ + 7) * 3);
+  const houses = [];
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * Math.PI * 2 + hash2(cellX * 7 + i, cellZ * 11 + i) * 0.7;
+    const rad = 11 + hash2(cellX + i * 13, cellZ + i * 17) * 9;
+    const hx = Math.round(cx + Math.cos(ang) * rad);
+    const hz = Math.round(cz + Math.sin(ang) * rad);
+    const w = 5 + Math.floor(hash2(hx + 1, hz + 2) * 3);
+    const d = 5 + Math.floor(hash2(hz + 3, hx + 4) * 3);
+    houses.push({ x: hx, z: hz, w: w, d: d });
+  }
+  return { x: cx, z: cz, y: hi + 1, houses: houses, biome: biomeAt(cx, cz) };
+}
+
+function villagePath(data, cx, cz, x0, z0, x1, z1) {
+  const steps = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
+  for (let i = 0; i <= steps; i++) {
+    const t = steps ? i / steps : 0;
+    const x = Math.round(x0 + (x1 - x0) * t);
+    const z = Math.round(z0 + (z1 - z0) * t);
+    for (let w = 0; w < 2; w++) {
+      const wx = x + w, wz = z;
+      const g = terrainHeight(wx, wz);
+      if (g <= WATER_LEVEL + 1) continue;
+      structPut(data, cx, cz, wx, g - 1, wz, PATH);
+      structPut(data, cx, cz, wx, g, wz, AIR);
+    }
+  }
+}
+
+function buildVillageHouse(data, cx, cz, v, hs) {
+  const hx = hs.x, hz = hs.z, y0 = v.y;
+  const hw = Math.floor(hs.w / 2), hd = Math.floor(hs.d / 2);
+  const desert = (v.biome === BIOME_DESERT);
+  const snow = (v.biome === BIOME_SNOW);
+  const wallMat = desert ? SANDSTONE : (snow ? SPRUCE_PLANKS : OAK_PLANKS);
+  const floorMat = desert ? SANDSTONE : OAK_PLANKS;
+  const roofMat = desert ? SANDSTONE : (snow ? SPRUCE_PLANKS : OAK_PLANKS);
+  const cornerMat = desert ? SANDSTONE : OAK_LOG;
+  let top = y0;
+
+  structBase(data, cx, cz, hx, hz, Math.max(hw, hd) + 1, y0, COBBLE);
+
+  const dxc = v.x - hx, dzc = v.z - hz;
+  const doorSide = Math.abs(dxc) > Math.abs(dzc) ? (dxc > 0 ? 'e' : 'w') : (dzc > 0 ? 's' : 'n');
+
+  for (let dx = -hw; dx <= hw; dx++) {
+    for (let dz = -hd; dz <= hd; dz++) {
+      const wx = hx + dx, wz = hz + dz;
+      const edgeX = (dx === -hw || dx === hw), edgeZ = (dz === -hd || dz === hd);
+      const corner = edgeX && edgeZ;
+
+      top = Math.max(top, structPut(data, cx, cz, wx, y0 - 1, wz, floorMat));
+
+      if (corner) {
+        for (let yy = 0; yy < 3; yy++) top = Math.max(top, structPut(data, cx, cz, wx, y0 + yy, wz, cornerMat));
+      } else if (edgeX || edgeZ) {
+        for (let yy = 0; yy < 3; yy++) {
+          let id = wallMat;
+          if (yy === 1) {
+            const along = edgeX ? dz : dx;
+            if (Math.abs(along) === 1 && hash2(wx * 3 + yy, wz * 5 + 1) > 0.45) id = GLASS;
+          }
+          top = Math.max(top, structPut(data, cx, cz, wx, y0 + yy, wz, id));
+        }
+      } else {
+        for (let yy = 0; yy < 3; yy++) top = Math.max(top, structPut(data, cx, cz, wx, y0 + yy, wz, AIR));
+      }
+      top = Math.max(top, structPut(data, cx, cz, wx, y0 + 3, wz, roofMat));
+    }
+  }
+
+  for (let dx = -hw - 1; dx <= hw + 1; dx++) {
+    for (let dz = -hd - 1; dz <= hd + 1; dz++) {
+      if (dx > -hw && dx < hw && dz > -hd && dz < hd) continue;
+      top = Math.max(top, structPut(data, cx, cz, hx + dx, y0 + 3, hz + dz, roofMat));
+    }
+  }
+
+  let doorX = hx, doorZ = hz;
+  if (doorSide === 'e') { doorX = hx + hw; doorZ = hz; }
+  else if (doorSide === 'w') { doorX = hx - hw; doorZ = hz; }
+  else if (doorSide === 's') { doorX = hx; doorZ = hz + hd; }
+  else { doorX = hx; doorZ = hz - hd; }
+  for (let yy = 0; yy < 2; yy++) structPut(data, cx, cz, doorX, y0 + yy, doorZ, AIR);
+
+  structPut(data, cx, cz, hx + hw - 1, y0 + 2, hz + hd - 1, TORCH);
+  if (hash2(hx * 7 + 3, hz * 11 + 5) > 0.45) structPut(data, cx, cz, hx - hw + 1, y0, hz - hd + 1, CHEST);
+  else structPut(data, cx, cz, hx - hw + 1, y0, hz - hd + 1, FURNACE);
+
+  villagePath(data, cx, cz, doorX, doorZ, v.x, v.z);
+  return top;
+}
+
+function buildVillage(data, cx, cz, v) {
+  let top = v.y;
+  for (let i = 0; i < v.houses.length; i++) {
+    const t = buildVillageHouse(data, cx, cz, v, v.houses[i]);
+    if (t > top) top = t;
+  }
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      const g = terrainHeight(v.x + dx, v.z + dz);
+      structPut(data, cx, cz, v.x + dx, g - 1, v.z + dz, PATH);
+      structPut(data, cx, cz, v.x + dx, g, v.z + dz, AIR);
+    }
+  }
+  structPut(data, cx, cz, v.x + 2, v.y, v.z + 2, TORCH);
+  return top;
+}
+
+function placeVillages(data, cx, cz, maxY) {
+  const pad = 34;
+  const x0 = cx * CHUNK, z0 = cz * CHUNK;
+  const c0x = Math.floor((x0 - pad) / VILLAGE_CELL), c1x = Math.floor((x0 + CHUNK + pad) / VILLAGE_CELL);
+  const c0z = Math.floor((z0 - pad) / VILLAGE_CELL), c1z = Math.floor((z0 + CHUNK + pad) / VILLAGE_CELL);
+  let top = maxY;
+  for (let cxx = c0x; cxx <= c1x; cxx++) {
+    for (let czz = c0z; czz <= c1z; czz++) {
+      const v = villageAtCell(cxx, czz);
+      if (!v) continue;
+      const t = buildVillage(data, cx, cz, v);
+      if (t > top) top = t;
+    }
+  }
+  return top;
+}
+
 function placeStructures(data, cx, cz, maxY) {
   const pad = 12;
   const x0 = cx * CHUNK, z0 = cz * CHUNK;
@@ -981,6 +1134,7 @@ function generateChunkData(cx, cz) {
   // 5) عروق الخام والهياكل
   placeOreVeins(data, cx, cz);
   maxY = placeStructures(data, cx, cz, maxY);
+  maxY = placeVillages(data, cx, cz, maxY);
 
   return { data: data, maxY: maxY };
 }
@@ -1670,13 +1824,14 @@ const GEN = (new Function(GEN_SRC +
   ' BIOME_PLAINS: BIOME_PLAINS, BIOME_DESERT: BIOME_DESERT, BIOME_SNOW: BIOME_SNOW,' +
   ' BIOME_FOREST: BIOME_FOREST, BIOME_MOUNTAIN: BIOME_MOUNTAIN,' +
   ' CAVE_CELL: CAVE_CELL, CAVE_LX: CAVE_LX, CAVE_LY: CAVE_LY,' +
-  ' STRUCT_CELL: STRUCT_CELL, structAtCell: structAtCell };'))();
+  ' STRUCT_CELL: STRUCT_CELL, structAtCell: structAtCell, villageAtCell: villageAtCell };'))();
 
 // ثوابت البيئات والكهوف بتاعة الكود المشترك
 const BIOME_PLAINS = GEN.BIOME_PLAINS, BIOME_DESERT = GEN.BIOME_DESERT, BIOME_SNOW = GEN.BIOME_SNOW,
       BIOME_FOREST = GEN.BIOME_FOREST, BIOME_MOUNTAIN = GEN.BIOME_MOUNTAIN;
 const CAVE_CELL = GEN.CAVE_CELL, CAVE_LX = GEN.CAVE_LX, CAVE_LY = GEN.CAVE_LY;
 const STRUCT_CELL = GEN.STRUCT_CELL;
+const villageAtCell = GEN.villageAtCell;
 function structAtCell(cx, cz) { return GEN.structAtCell(cx, cz); }
 
 // نسخة الوركر: نفس الكود + حلقة الرسائل
@@ -5946,6 +6101,7 @@ window.ORIGIN = {
     };
   },
   terrainHeight: terrainHeight, biomeAt: biomeAt,
+  villageAtCell: villageAtCell,
   renderHotbar: renderHotbar, isInvOpen: function () { return invOpen; },
   getHeldStack: function () { return heldStack; },
   getBreath: function () { return breath; },
