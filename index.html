@@ -2,8 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <title>PROJECT ORIGIN — نسخة المتصفح</title>
+<link rel="icon" href="data:,">
 <style>
 /* =========================================================
    CSS
@@ -16,12 +22,17 @@
 /* ---------- 1) الأساسيات ---------- */
 * { box-sizing: border-box; }
 html, body {
-  margin: 0; padding: 0; width: 100%; height: 100%;
+  margin: 0; padding: 0; width: 100%;
+  height: 100vh;              /* fallback للمتصفحات القديمة */
+  height: 100dvh;             /* الطول الحقيقي للشاشة على الموبايل (شريط العنوان بيتحرك) */
   overflow: hidden; background: #0b0f14;
   font-family: Tahoma, "Segoe UI", Arial, sans-serif;
-  color: #eaf2ff; user-select: none;
+  color: #eaf2ff; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;  /* مفيش سحب بيحدّث الصفحة */
+  text-size-adjust: 100%; -webkit-text-size-adjust: 100%;
 }
-#game-canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+#game-canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
 
 /* ---------- 2) صندوق التعليمات ---------- */
 #help-box {
@@ -93,18 +104,145 @@ html, body {
   background: rgba(8,14,22,.75); border: 1px solid rgba(255,255,255,.3); border-radius: 6px; display: none; z-index: 25; }
 #breath-bar div { height: 100%; width: 100%; background: #4ab8e0; border-radius: 5px; transition: width .1s linear; }
 
-/* ---------- 3.8) أزرار اللمس (موبايل) ---------- */
+/* ---------- 3.8) أزرار اللمس وشاشة الموبايل ---------- */
+/* الطبقة اللي شايلة كل عناصر التحكم باللمس — شفافة للّمس إلا على الأزرار نفسها */
 #touch-ui { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
 #touch-ui.hidden { display: none; }
+
+/* عصا الحركة (تحت الشمال) */
 #joy { position: absolute; left: 18px; bottom: 96px; width: 132px; height: 132px; border-radius: 50%;
-  background: rgba(10,18,28,.45); border: 2px solid rgba(255,255,255,.25); pointer-events: auto; touch-action: none; }
+  background: rgba(10,18,28,.45); border: 2px solid rgba(255,255,255,.25);
+  pointer-events: auto; touch-action: none; }
 #joy-knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px;
   border-radius: 50%; background: rgba(127,214,255,.55); border: 2px solid rgba(255,255,255,.5); }
-#touch-buttons { position: absolute; right: 16px; bottom: 96px; display: grid; grid-template-columns: 74px 74px;
-  gap: 10px; pointer-events: auto; }
-#touch-buttons button { width: 74px; height: 62px; border-radius: 12px; border: 1px solid rgba(255,255,255,.35);
-  background: rgba(10,18,28,.62); color: #eaf2ff; font-family: inherit; font-size: 13px; font-weight: bold; touch-action: none; }
-#touch-buttons button:active { background: rgba(127,214,255,.35); }
+
+/* أزرار اللعب (تحت اليمين) */
+#touch-buttons { position: absolute; right: 16px; bottom: 96px; display: none;
+  grid-template-columns: 78px 78px; grid-auto-rows: 62px; gap: 8px;
+  pointer-events: auto; touch-action: none; }
+
+/* أزرار فوق (إيقاف + بالعرض + المخزن + الصناعة) */
+#touch-top { position: absolute; display: none; gap: 5px;
+  right: 8px; top: 60px; pointer-events: auto; touch-action: none; }
+
+/* شكل الزرار الواحد */
+.tbtn { font-family: inherit; color: #eaf2ff; background: rgba(10,18,28,.62);
+  border: 1px solid rgba(255,255,255,.3); border-radius: 12px; font-weight: bold;
+  font-size: 14px; display: flex; align-items: center; justify-content: center; padding: 0;
+  touch-action: none; -webkit-tap-highlight-color: transparent; }
+.tbtn.pressed { background: rgba(127,214,255,.45); border-color: #7fd6ff; transform: scale(.96); }
+#touch-top .tbtn { width: 52px; height: 44px; font-size: 12px; }
+#touch-buttons .tbtn { width: 100%; height: 100%; }
+
+/* ألوان كل زرار عشان تعرفهم بسرعة */
+#btn-break { background: rgba(200,70,70,.34); border-color: rgba(255,140,140,.55); }
+#btn-place { background: rgba(90,170,110,.32); border-color: rgba(150,235,170,.55); }
+#btn-jump  { background: rgba(127,214,255,.26); border-color: rgba(150,220,255,.55); }
+#btn-sprint.on { background: rgba(255,209,102,.5); border-color: #ffd166; color: #10202e; }
+
+/* ---------- 3.81) وضع الموبايل: كل حاجة على مقاس الشاشة ---------- */
+/* الهوت بار فوق في النص، 9 خانات على عرض الشاشة */
+body.is-touch #hotbar {
+  top: calc(6px + env(safe-area-inset-top));
+  bottom: auto; left: 8px; right: 8px; transform: none;
+  display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; padding: 4px;
+  border-radius: 12px; direction: ltr;
+}
+body.is-touch .slot { width: auto; height: 44px; border-radius: 9px; }
+body.is-touch .slot canvas { width: 24px; height: 24px; }
+body.is-touch .slot .num { top: 0; left: 3px; font-size: 8px; }
+body.is-touch .slot .count { bottom: 1px; right: 3px; font-size: 9px; }
+body.is-touch .slot .name { display: none !important; }
+body.is-touch .slot.selected { transform: translateY(2px); }
+body.is-touch .slot .dur { bottom: 2px; left: 3px; right: 3px; }
+
+/* القلب والجوع تحت الهوت بار على الشمال */
+body.is-touch #stats { top: calc(62px + env(safe-area-inset-top)); bottom: auto; left: 10px; transform: none; gap: 3px; }
+body.is-touch .pip { width: 10px; height: 9px; }
+body.is-touch #stats .pips { gap: 2px; }
+
+/* fps تحت في النص · الإحداثيات مش مهمة على الموبايل */
+body.is-touch #hud { top: auto; bottom: calc(3px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  font-size: 9px; padding: 2px 8px; opacity: .6; }
+body.is-touch #hud-pos { display: none; }
+body.is-touch #help-box { display: none; }
+
+/* العصا والأزرار: ملزوقة في الحواف ومع مراعاة النوتش (safe-area) */
+body.is-touch #joy { left: calc(14px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom));
+  width: 136px; height: 136px; background: rgba(10,18,28,.4); box-shadow: inset 0 0 26px rgba(0,0,0,.35); }
+body.is-touch #joy-knob { width: 58px; height: 58px; margin: -29px 0 0 -29px;
+  background: rgba(127,214,255,.45); box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+body.is-touch #touch-buttons { display: grid; right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom)); }
+body.is-touch #touch-top { display: flex; top: calc(60px + env(safe-area-inset-top));
+  right: calc(8px + env(safe-area-inset-right)); }
+body.is-touch #touch-top .tbtn { width: 48px; height: 44px; font-size: 11.5px; }
+
+/* نتيجة ماتش الكورة: تحت الشريط وشوية عشان ما تتداخلش مع الهوت بار */
+body.is-touch #match-hud { top: calc(106px + env(safe-area-inset-top)) !important; font-size: 12px !important; }
+
+/* شريط النَفَس فوق الأزرار في النص */
+body.is-touch #breath-bar { bottom: calc(170px + env(safe-area-inset-bottom)); width: 140px; }
+body.is-touch #crosshair { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+
+/* الشاشات (المخزن/الصناعة/الفرن/القوائم) على الموبايل */
+body.is-touch .panel-screen { padding: 8px; }
+body.is-touch .panel-box { max-height: calc(100dvh - 16px); width: min(560px, 96vw); }
+body.is-touch #inventory .inv-panel { max-height: calc(100dvh - 16px); overflow-y: auto;
+  padding: 14px 10px 10px; width: min(560px, 96vw); }
+body.is-touch #inv-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; width: 100%; }
+body.is-touch .islot { width: auto; height: auto; aspect-ratio: 1 / 1; }
+body.is-touch .grid9 { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; width: 100%; }
+body.is-touch #start-overlay { padding: 10px; }
+body.is-touch #start-overlay .menu-card { min-width: 0; width: 100%; max-width: 480px;
+  max-height: calc(100dvh - 20px); overflow-y: auto; padding: 22px 16px 18px; border-radius: 16px; }
+body.is-touch #start-overlay .menu-card h1 { font-size: 26px; letter-spacing: 3px; }
+body.is-touch #start-overlay .menu-card .sub { font-size: 11.5px; }
+body.is-touch #start-overlay .menu-card .play { min-width: 0; width: 100%; }
+body.is-touch .menu-btn { width: 100%; max-width: 300px; }
+body.is-touch #first-hint .panel-box { max-height: calc(100dvh - 20px); }
+body.is-touch #first-hint ul { font-size: 11.5px; line-height: 1.9; }
+
+/* الشاشة بالعرض: نصغّر شوية عشان اللعب ياخد مساحة */
+@media (orientation: landscape) {
+  /* الهوت بار في النص بعرض معقول بدل ما يتمدد على الشاشة كلها */
+  body.is-touch #hotbar { left: 50%; right: auto; transform: translateX(-50%);
+    width: min(calc(100vw - 16px), 580px); }
+  body.is-touch .slot { height: 36px; }
+  body.is-touch .slot canvas { width: 20px; height: 20px; }
+  body.is-touch #stats { top: calc(58px + env(safe-area-inset-top)); }
+  body.is-touch #touch-top { top: calc(58px + env(safe-area-inset-top)); }
+  body.is-touch #joy { width: 118px; height: 118px; }
+  body.is-touch #joy-knob { width: 50px; height: 50px; margin: -25px 0 0 -25px; }
+  body.is-touch #touch-buttons { grid-template-columns: 68px 68px; grid-auto-rows: 54px; gap: 7px; }
+  body.is-touch #breath-bar { bottom: calc(140px + env(safe-area-inset-bottom)); }
+}
+
+/* حاجات بتظهر على الموبايل بس */
+.touch-only { display: none; }
+body.is-touch .touch-only { display: block; }
+body.is-touch .panel-close { display: block; }
+
+/* زرار إغلاق الشاشات (×) — على الموبايل مفيش Esc */
+.panel-close { position: absolute; top: 8px; left: 8px; width: 40px; height: 40px; border-radius: 10px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); color: #eaf2ff;
+  font-family: inherit; font-size: 20px; line-height: 1; display: none; z-index: 2; }
+
+/* تلميح "لف الموبايل بالعرض" لو المتصفح رفض قفل الاتجاه */
+#rotate-hint { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center;
+  background: rgba(4,8,14,.78); }
+#rotate-hint.hidden { display: none; }
+#rotate-hint .rh-card { background: rgba(12,20,30,.97); border: 1px solid rgba(120,200,255,.4); border-radius: 16px;
+  padding: 22px 26px; text-align: center; color: #eaf2ff; font-size: 15px; max-width: 86vw; }
+#rotate-hint small { display: block; margin-top: 8px; font-size: 11.5px; color: #9fb3c8; }
+#rotate-hint button { margin-top: 14px; padding: 9px 22px; border-radius: 9px; font-family: inherit; font-size: 13px;
+  background: rgba(127,214,255,.2); color: #eaf2ff; border: 1px solid rgba(127,214,255,.6); }
+
+/* رسالة قصيرة فوق الشاشة (التوست) */
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 40;
+  background: rgba(10,18,28,.85); color: #eaf2ff; padding: 8px 16px; border-radius: 9px;
+  font-size: 13px; pointer-events: none; transition: opacity .25s; max-width: 86vw; text-align: center; }
+body.is-touch #toast { bottom: auto; top: calc(112px + env(safe-area-inset-top)); font-size: 12px; }
 
 /* ---------- 3.9) الصحة والجوع ---------- */
 #stats { position: fixed; left: 12px; bottom: 92px; z-index: 22; display: flex; flex-direction: column; gap: 4px; }
@@ -420,6 +558,7 @@ html, body {
 
 <div id="crafting" class="panel-screen hidden">
   <div class="panel-box">
+    <button id="panel-close-crafting" class="panel-close" data-close="crafting" aria-label="إغلاق">×</button>
     <div class="panel-title">الصناعة</div>
     <div id="craft-list"></div>
     <div class="panel-hint">اضغط على الوصفة لو معاك مكوناتها · C أو Esc تقفل</div>
@@ -428,6 +567,7 @@ html, body {
 
 <div id="furnace" class="panel-screen hidden">
   <div class="panel-box">
+    <button id="panel-close-furnace" class="panel-close" data-close="furnace" aria-label="إغلاق">×</button>
     <div class="panel-title">الفرن</div>
     <div id="smelt-list"></div>
     <div class="panel-hint">كل صهرة بتاخد فحمة واحدة · Esc تقفل</div>
@@ -436,6 +576,7 @@ html, body {
 
 <div id="chest" class="panel-screen hidden">
   <div class="panel-box">
+    <button id="panel-close-chest" class="panel-close" data-close="chest" aria-label="إغلاق">×</button>
     <div class="panel-title">صندوق</div>
     <div id="chest-grid" class="grid9"></div>
     <div class="panel-sub">المخزن</div>
@@ -469,6 +610,7 @@ html, body {
 
 <div id="inventory" class="hidden">
   <div class="inv-panel">
+    <button id="panel-close-inventory" class="panel-close" data-close="inventory" aria-label="إغلاق">×</button>
     <div class="inv-title">المخزن — 36 خانة</div>
     <div id="inv-grid"></div>
     <div class="inv-hint">كليك شمال تمسك الستاك · كليك يمين تاخد نصه · Shift ينقله بين المخزن والشريط · E تقفل</div>
@@ -481,13 +623,23 @@ html, body {
 <div id="breath-bar"><div></div></div>
 
 <div id="touch-ui" class="hidden">
+  <!-- عصا الحركة -->
   <div id="joy"><div id="joy-knob"></div></div>
+
+  <!-- أزرار فوق: إيقاف · بالعرض · المخزن · الصناعة -->
+  <div id="touch-top">
+    <button id="btn-pause" class="tbtn" aria-label="إيقاف">☰</button>
+    <button id="btn-landscape" class="tbtn" aria-label="شاشة كاملة بالعرض">⤢</button>
+    <button id="btn-inv" class="tbtn" aria-label="المخزن">مخزن</button>
+    <button id="btn-craft" class="tbtn" aria-label="صناعة">صناعة</button>
+  </div>
+
+  <!-- أزرار اللعب: كسر · بناء · نطة · جري -->
   <div id="touch-buttons">
-    <button id="btn-jump">نطة</button>
-    <button id="btn-break">كسر</button>
-    <button id="btn-place">بناء</button>
-    <button id="btn-inv">المخزن</button>
-    <button id="btn-craft">صناعة</button>
+    <button id="btn-break" class="tbtn">كسر</button>
+    <button id="btn-place" class="tbtn">بناء</button>
+    <button id="btn-jump" class="tbtn">نطة</button>
+    <button id="btn-sprint" class="tbtn">جري</button>
   </div>
 </div>
 
@@ -557,6 +709,7 @@ html, body {
     <button id="pause-resume" class="big-btn primary-btn">استكمال اللعب</button>
     <button id="pause-settings" class="big-btn ghost-btn">الإعدادات</button>
     <button id="pause-saves" class="big-btn ghost-btn">العوالم المحفوظة</button>
+    <button id="pause-landscape" class="big-btn ghost-btn touch-only">⤢ شاشة كاملة بالعرض</button>
     <button id="pause-exit" class="big-btn ghost-btn">حفظ وخروج للقائمة</button>
     <div class="panel-hint">Esc أو ضغطة على الشاشة ترجّعك للعب</div>
   </div>
@@ -613,6 +766,7 @@ html, body {
 
 <div id="palette" class="panel-screen hidden">
   <div class="panel-box">
+    <button id="panel-close-palette" class="panel-close" data-close="palette" aria-label="إغلاق">×</button>
     <div class="panel-title">كل البلوكات والأغراض <span id="palette-count"></span></div>
     <div id="palette-grid"></div>
     <div class="panel-hint">اضغط على أي بلوك يتحط في الخانة المختارة · E أو Esc تقفل</div>
@@ -629,11 +783,12 @@ html, body {
       <button id="new-world" class="menu-btn primary">عالم جديد</button>
       <button id="open-saves" class="menu-btn">العوالم المحفوظة</button>
       <button id="open-settings" class="menu-btn">الإعدادات</button>
+      <button id="menu-landscape" class="menu-btn touch-only">⤢ شاشة كاملة بالعرض</button>
     </div>
     <button id="reset-world" class="menu-link">إعادة تعيين العالم الحالي</button>
     <div id="stale-note" class="menu-note hidden">العالم المحفوظ اللي عندك من نسخة قديمة (من غير قصر البداية والقرى). اضغط «عالم جديد» عشان تشوف كل الجديد — القديم لسه موجود في «العوالم المحفوظة».</div>
     <div class="build-tag" id="build-tag"></div>
-    <div class="hint">W A S D للمشي · الماوس للنظر · كليك شمال يكسر · كليك يمين يبني<br>E للمخزن · 1-9 لاختيار البلوك · شغلك بيتحفظ تلقائي<br>على الموبايل: جويستيك شمال · اسحب للنظر · الأزرار يمين</div>
+    <div class="hint" id="menu-hint">W A S D للمشي · الماوس للنظر · كليك شمال يكسر · كليك يمين يبني<br>E للمخزن · 1-9 لاختيار البلوك · شغلك بيتحفظ تلقائي<br>على الموبايل: جويستيك شمال · اسحب للنظر · الأزرار يمين</div>
     <div id="settings" class="hidden">
       <label>مسافة الرسم <input type="range" id="set-rd" min="2" max="8" step="1" value="6"></label>
       <label>الصوت <input type="checkbox" id="set-sound" checked></label>
@@ -642,6 +797,14 @@ html, body {
   </div>
 </div>
 
+
+<div id="rotate-hint" class="hidden">
+  <div class="rh-card">
+    ↻ لف الموبايل بالعرض
+    <small>المتصفح ده مش بيقفل اتجاه الشاشة لوحده — لف الجهاز بإيدك</small>
+    <button id="rotate-ok">تمام</button>
+  </div>
+</div>
 
 <script id="worldgen-src" type="text/plain">
 function hash2(x, z) {
@@ -2466,12 +2629,18 @@ const GEN_CONSTS = {
   BIRCH_LOG: BIRCH_LOG, BIRCH_PLANKS: BIRCH_PLANKS, BIRCH_LEAVES: BIRCH_LEAVES,
   SPRUCE_LOG: SPRUCE_LOG, SPRUCE_PLANKS: SPRUCE_PLANKS, SPRUCE_LEAVES: SPRUCE_LEAVES,
   CACTUS: CACTUS, TALL_GRASS: TALL_GRASS, FLOWER_RED: FLOWER_RED, FLOWER_YELLOW: FLOWER_YELLOW,
-  FURNACE: FURNACE, TORCH: TORCH, WATER: WATER, LAVA: LAVA, CHEST: CHEST
+  FURNACE: FURNACE, TORCH: TORCH, WATER: WATER, LAVA: LAVA, CHEST: CHEST,
+  GLASS: GLASS, PATH: PATH, BRICKS: BRICKS, LAMP: LAMP, BOOKSHELF: BOOKSHELF,
+  WOOL_WHITE: WOOL_WHITE, WOOL_BLACK: WOOL_BLACK, WOOL_RED: WOOL_RED,
+  WOOL_BLUE: WOOL_BLUE, WOOL_GREEN: WOOL_GREEN, WOOL_YELLOW: WOOL_YELLOW
+  /* البلوكات دي كانت ناقصة من ثوابت الوركر فكان بيقع ويرجع للتوليد في الخيط الرئيسي */
 };
 const GEN_HEADER =
   'const ' + Object.keys(GEN_CONSTS).map(function (k) {
     return k + '=' + JSON.stringify(GEN_CONSTS[k]);
   }).join(',') + ';\n' +
+  // كود توليد العالم بيقرأ SETTINGS.trees — لازم نمرّره للوركر وإلا الوركر يقع كل جزء
+  'const SETTINGS = { trees: ' + JSON.stringify(SETTINGS.trees) + ' };\n' +
   'function chunkIndex(lx, y, lz) { return (y * CHUNK + lz) * CHUNK + lx; }\n';
 
 const GEN_SRC = GEN_HEADER + document.getElementById('worldgen-src').textContent;
@@ -4026,8 +4195,21 @@ let mouseLeft = false, mouseRight = false;
 let placeTimer = 0;                // مؤقت البناء المتكرر واحنا ماسكين الكليك اليمين
 
 // هل الجهاز بيلمس؟ (موبايل/تابلت) — بنعرض أزرار اللمس ونشتغل من غير قفل ماوس
-const touchMode = (('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0) &&
-                  window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+// ?touch=1 يجبر وضع اللمس و ?touch=0 يجبر وضع الكمبيوتر (للتجربة والاختبار بس)
+const touchParam = (function () {
+  try { return new URLSearchParams(location.search).get('touch'); } catch (e) { return null; }
+})();
+const touchMode = (touchParam === '1') ? true : (touchParam === '0') ? false :
+                  ((('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0) &&
+                   window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+if (touchMode) {
+  document.body.classList.add('is-touch');   // كل تنسيقات الموبايل معلّقة على الكلاس ده
+  // كلام القائمة الرئيسية يبقى عن اللمس بدل الكيبورد
+  const mh = document.getElementById('menu-hint');
+  if (mh) mh.innerHTML = 'العصا تحت الشمال للمشي · اسحب على الشاشة تلف الكاميرا<br>' +
+    'كسر وبناء تحت اليمين · نطة وجري جانبيهم<br>' +
+    'الشريط فوق تختار منه البلوك · شغلك بيتحفظ تلقائي';
+}
 
 const overlay = document.getElementById('start-overlay');
 const overlayPlay = overlay.querySelector('.play');
@@ -4046,6 +4228,9 @@ function requestLock() {
   if (touchMode) {
     overlay.classList.add('hidden');
     document.getElementById('touch-ui').classList.remove('hidden');
+    closePause();
+    played = true;
+    if (!hintShown) { hintShown = true; showFirstHint(); }
     return;
   }
   if (!locked && !invOpen) lockPointer();
@@ -4101,8 +4286,10 @@ document.getElementById('pause-saves').addEventListener('click', function (e) {
 document.getElementById('pause-exit').addEventListener('click', function (e) {
   e.stopPropagation(); saveGame(); closePause(); played = false;
   overlay.classList.remove('hidden');
+  if (touchMode) document.getElementById('touch-ui').classList.add('hidden');   // نرجع للقائمة من غير أزرار لعب
 });
-pauseEl.addEventListener('click', function (e) {
+// نقفل شاشة الإيقاف بالضغط على الخلفية (pointerdown مش click — الكليك اللي بعد الفتح بيقفلها على الموبايل)
+pauseEl.addEventListener('pointerdown', function (e) {
   if (e.target === pauseEl) { closePause(); requestLock(); }
 });
 
@@ -4177,8 +4364,7 @@ function showToast(text) {
   let el = document.getElementById('toast');
   if (!el) {
     el = document.createElement('div');
-    el.id = 'toast';
-    el.style.cssText = 'position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:rgba(10,18,28,.82);color:#eaf2ff;padding:8px 16px;border-radius:9px;font-size:13px;z-index:40;pointer-events:none;transition:opacity .25s;';
+    el.id = 'toast';                 // الستايل في قسم CSS (3.8) عشان يفرق بين الموبايل والكمبيوتر
     document.body.appendChild(el);
   }
   el.textContent = text;
@@ -4369,9 +4555,11 @@ function renderHotbar() {
     }
 
     slot.addEventListener('click', function (e) {
+      if (slot._skipClick) { slot._skipClick = false; return; }   // كانت ضغطة طويلة
       if (invOpen) { clickSlot(hot, i, e); }
       else { selectedSlot = i; renderHotbar(); }
     });
+    wireSlotTouch(slot, hot, i);
     slot.addEventListener('contextmenu', function (e) {
       if (invOpen) { e.preventDefault(); clickSlot(hot, i, e); }
     });
@@ -4401,7 +4589,11 @@ function renderInventory() {
       cell.appendChild(cnt);
       cell.title = itemName(st.id);
     }
-    cell.addEventListener('click', function (e) { clickSlot(inv, i, e); });
+    cell.addEventListener('click', function (e) {
+      if (cell._skipClick) { cell._skipClick = false; return; }   // كانت ضغطة طويلة
+      clickSlot(inv, i, e);
+    });
+    wireSlotTouch(cell, inv, i);
     cell.addEventListener('contextmenu', function (e) { e.preventDefault(); clickSlot(inv, i, e); });
     grid.appendChild(cell);
   }
@@ -4569,107 +4761,317 @@ function updateHud(dt) {
   }
 }
 
+/* ---------- 10.4) الشاشة الكاملة والوضع الأفقي ---------- */
+// زرار "بالعرض": requestFullscreen + قفل الاتجاه، وكله لازم يبدأ من لمسة المستخدم
+function fsElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+function isFullscreen() { return !!fsElement(); }
+
+// قفل الاتجاه على الأفقي — بيرجع Promise ممكن يترفض (سفاري وأندرويد قديم)
+function lockLandscape() {
+  const so = screen.orientation;
+  if (!so || typeof so.lock !== 'function') return Promise.reject(new Error('no-orientation-lock'));
+  try {
+    const p = so.lock('landscape');
+    return (p && p.then) ? p : Promise.reject(new Error('no-promise'));
+  } catch (e) { return Promise.reject(e); }
+}
+
+// لو المتصفح رفض: نطلب من اللاعب يلف الموبايل بإيده
+function showRotateHint() {
+  const el = document.getElementById('rotate-hint');
+  if (!el) return;
+  el.classList.remove('hidden');
+  clearTimeout(el._t);
+  el._t = setTimeout(function () { el.classList.add('hidden'); }, 6000);
+}
+
+// نغيّر شكل زراير "بالعرض" حسب الحالة
+function setLandscapeUI(on) {
+  ['btn-landscape', 'menu-landscape', 'pause-landscape'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('on', !!on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function enterLandscape() {
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  let started = null;
+  try { started = req ? req.call(el, { navigationUI: 'hide' }) : null; } catch (e) { started = null; }
+  const after = function () {
+    // قفل الاتجاه بعد الدخول للشاشة الكاملة، ولو اترفض بنعرض التلميح
+    lockLandscape().then(
+      function () { setLandscapeUI(true); },
+      function () { setLandscapeUI(isFullscreen()); showRotateHint(); }
+    );
+  };
+  if (started && started.then) started.then(after, after);
+  else after();
+}
+
+function exitLandscape() {
+  const ex = document.exitFullscreen || document.webkitExitFullscreen;
+  try { const p = ex ? ex.call(document) : null; if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+  setLandscapeUI(false);
+}
+
+function toggleLandscape() { if (isFullscreen()) exitLandscape(); else enterLandscape(); }
+
+document.addEventListener('fullscreenchange', function () { setLandscapeUI(isFullscreen()); });
+document.addEventListener('webkitfullscreenchange', function () { setLandscapeUI(isFullscreen()); });
+
+// زرار الإغلاق في تلميح "لف الموبايل"
+(function () {
+  const ok = document.getElementById('rotate-ok');
+  if (ok) ok.addEventListener('click', function () {
+    document.getElementById('rotate-hint').classList.add('hidden');
+  });
+})();
+
 /* ---------- 10.5) أزرار اللمس ---------- */
+// كل حاجة تخص اللمس بتتظبط هنا: العصا، سحب الكاميرا، أزرار اللعب، وأزرار الشاشات
+// الأزرار بتشتغل بـ pointer events عشان تشتغل باللمس والماوس بنفس الكود
+
+// ضغطة طويلة على خانة = كليك يمين (نص الستاك / بلوك واحد) — على اللمس بس
+function wireSlotTouch(el, list, index) {
+  if (!touchMode) return;
+  let timer = null, longDone = false;
+
+  el.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse') return;
+    longDone = false;
+    timer = setTimeout(function () {
+      timer = null;
+      longDone = true;
+      el._skipClick = true;                       // نمنع الكليك اللي جاي بعد الضغطة الطويلة
+      clickSlot(list, index, { button: 2, shiftKey: false, ctrlKey: false });
+    }, 450);
+  });
+  function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
+  el.addEventListener('pointerup', cancel);
+  el.addEventListener('pointercancel', cancel);
+  el.addEventListener('pointerleave', cancel);
+  el.addEventListener('pointermove', function (e) {
+    if (timer && (Math.abs(e.movementX) + Math.abs(e.movementY)) > 10) cancel();
+  });
+}
+
 function setupTouchControls() {
   if (!touchMode) return;
-  document.getElementById('touch-ui').classList.remove('hidden');
+  // الأزرار بتظهر لما اللعب يبدأ (requestLock) — عشان ما تبانش تحت القائمة الرئيسية
 
+  /* ===== 1) عصا الحركة (تحت الشمال) ===== */
   const joy = document.getElementById('joy');
   const knob = document.getElementById('joy-knob');
-  const R = 44;
-  let joyId = null, cx = 0, cy = 0;
+  const R = 46;                       // أقصى مسافة للعصا من النص
+  const DZ = 0.26;                    // المنطقة الميتة في النص
+  let joyId = null, joyCx = 0, joyCy = 0;
 
-  function setJoy(dx, dy) {
+  function joyMove(dx, dy) {
     const len = Math.hypot(dx, dy);
     if (len > R) { dx = dx / len * R; dy = dy / len * R; }
     knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
     const nx = dx / R, ny = dy / R;
-    keys['KeyW'] = ny < -0.3;
-    keys['KeyS'] = ny > 0.3;
-    keys['KeyA'] = nx < -0.3;
-    keys['KeyD'] = nx > 0.3;
+    keys['KeyW'] = ny < -DZ;
+    keys['KeyS'] = ny > DZ;
+    keys['KeyA'] = nx < -DZ;
+    keys['KeyD'] = nx > DZ;
   }
 
-  joy.addEventListener('touchstart', function (e) {
+  function joyReset() {
+    knob.style.transform = 'translate(0,0)';
+    keys['KeyW'] = keys['KeyS'] = keys['KeyA'] = keys['KeyD'] = false;
+  }
+
+  joy.addEventListener('pointerdown', function (e) {
     e.preventDefault();
     initAudio();
-    const t = e.changedTouches[0];
-    joyId = t.identifier;
+    joyId = e.pointerId;
+    try { joy.setPointerCapture(e.pointerId); } catch (err) {}
     const r = joy.getBoundingClientRect();
-    cx = r.left + r.width / 2; cy = r.top + r.height / 2;
-    setJoy(t.clientX - cx, t.clientY - cy);
-  }, { passive: false });
-
-  joy.addEventListener('touchmove', function (e) {
-    e.preventDefault();
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      const t = e.changedTouches[i];
-      if (t.identifier === joyId) setJoy(t.clientX - cx, t.clientY - cy);
-    }
-  }, { passive: false });
-
-  function endJoy(e) {
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      if (e.changedTouches[i].identifier === joyId) {
-        joyId = null;
-        knob.style.transform = 'translate(0,0)';
-        keys['KeyW'] = keys['KeyS'] = keys['KeyA'] = keys['KeyD'] = false;
-      }
-    }
-  }
-  joy.addEventListener('touchend', endJoy);
-  joy.addEventListener('touchcancel', endJoy);
-
-  // سحب على الشاشة = النظر
-  let lookId = null, lastX = 0, lastY = 0;
-  canvas.addEventListener('touchstart', function (e) {
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      const t = e.changedTouches[i];
-      if (t.clientX > window.innerWidth * 0.35) {
-        lookId = t.identifier; lastX = t.clientX; lastY = t.clientY;
-        initAudio();
-      }
-    }
-  }, { passive: true });
-
-  canvas.addEventListener('touchmove', function (e) {
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      const t = e.changedTouches[i];
-      if (t.identifier !== lookId) continue;
-      player.yaw -= (t.clientX - lastX) * 0.006;
-      player.pitch -= (t.clientY - lastY) * 0.006;
-      const lim = Math.PI / 2 - 0.02;
-      player.pitch = Math.max(-lim, Math.min(lim, player.pitch));
-      lastX = t.clientX; lastY = t.clientY;
-      e.preventDefault();
-    }
-  }, { passive: false });
-
-  canvas.addEventListener('touchend', function (e) {
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      if (e.changedTouches[i].identifier === lookId) lookId = null;
-    }
+    joyCx = r.left + r.width / 2;
+    joyCy = r.top + r.height / 2;
+    joyMove(e.clientX - joyCx, e.clientY - joyCy);
   });
 
-  // الأزرار: كسر / بناء / نطة / مخزن
-  function holdButton(id, onDown, onUp) {
-    const el = document.getElementById(id);
-    el.addEventListener('touchstart', function (e) { e.preventDefault(); initAudio(); onDown(); }, { passive: false });
-    el.addEventListener('touchend', function (e) { e.preventDefault(); if (onUp) onUp(); }, { passive: false });
-    el.addEventListener('touchcancel', function () { if (onUp) onUp(); });
+  joy.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== joyId) return;
+    e.preventDefault();
+    joyMove(e.clientX - joyCx, e.clientY - joyCy);
+  });
+
+  function joyEnd(e) {
+    if (joyId !== null && e.pointerId !== joyId) return;
+    joyId = null;
+    joyReset();
+  }
+  joy.addEventListener('pointerup', joyEnd);
+  joy.addEventListener('pointercancel', joyEnd);
+  joy.addEventListener('lostpointercapture', joyEnd);
+
+  /* ===== 2) سحب على الشاشة = لف الكاميرا ===== */
+  let lookId = null, lastX = 0, lastY = 0;
+  const touchSens = 0.0055;           // حساسية اللمس: راديان لكل بكسل
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse') return;       // الماوس ليه مساره القديم (قفل المؤشر)
+    if (invOpen) { updateHeldItemUI(e); return; }
+    if (lookId !== null) return;                 // إصبع واحد بس بيحرك الكاميرا
+    lookId = e.pointerId;
+    lastX = e.clientX; lastY = e.clientY;
+    initAudio();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (invOpen) { updateHeldItemUI(e); return; }
+    if (e.pointerId !== lookId) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    player.yaw -= dx * touchSens;
+    player.pitch -= dy * touchSens;
+    const lim = Math.PI / 2 - 0.02;
+    player.pitch = Math.max(-lim, Math.min(lim, player.pitch));
+  });
+
+  function lookEnd(e) { if (e.pointerId === lookId) lookId = null; }
+  canvas.addEventListener('pointerup', lookEnd);
+  canvas.addEventListener('pointercancel', lookEnd);
+  canvas.addEventListener('lostpointercapture', lookEnd);
+
+  /* ===== 3) أزرار اللعب ===== */
+  // لما زرار يفتح شاشة، المتصفح بيبعت "click" بعد ما الإصبع يتشال — وده بيدوس على الشاشة الجديدة.
+  // بنبلع الكليك ده مرة واحدة بس (أو لحد 450 مللي لو مفيش كليك)
+  function swallowNextClick() {
+    const kill = function (e) { e.stopPropagation(); e.preventDefault(); document.removeEventListener('click', kill, true); };
+    document.addEventListener('click', kill, true);
+    setTimeout(function () { document.removeEventListener('click', kill, true); }, 450);
   }
 
-  holdButton('btn-jump', function () { keys['Space'] = true; }, function () { keys['Space'] = false; });
-  holdButton('btn-break', function () {
+  // زرار بيدوس وينطفي: onDown أول ما الإصبع ينزل، onUp أول ما يتشال
+  function holdBtn(id, onDown, onUp) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      initAudio();
+      el.classList.add('pressed');
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      if (onDown) onDown(e);
+    });
+    function up() {
+      el.classList.remove('pressed');
+      if (onUp) onUp();
+    }
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('lostpointercapture', up);
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+
+  // كسر: نفس سلوك الكليك الشمال (الضغطة بتعمل شق، والمسك بيكسر تدريجي)
+  holdBtn('btn-break', function () {
+    if (tryHitMob()) return;            // لو في وحش قدامنا نضربه
     mouseLeft = true;
     if (target) {
       const key = target.x + ',' + target.y + ',' + target.z;
       if (breakKey !== key) { breakKey = key; breakProgress = 0; }
       breakProgress += (SETTINGS.mode === 'creative') ? 4 : 0.30;
     }
-  }, function () { mouseLeft = false; breakProgress = 0; breakOverlay.visible = false; });
-  holdButton('btn-place', function () { attemptPlace(); mouseRight = true; }, function () { mouseRight = false; });
-  holdButton('btn-inv', function () { if (SETTINGS.mode === 'creative') togglePalette(); else toggleInventory(); }, null);
+  }, function () {
+    mouseLeft = false; breakProgress = 0; breakOverlay.visible = false;
+  });
+
+  // بناء: ضغطة تبني، والمسك يبني كل مدة SETTINGS.repeat
+  holdBtn('btn-place', function () {
+    attemptPlace();
+    mouseRight = true;
+    placeTimer = 0;
+  }, function () { mouseRight = false; });
+
+  // نطة (مسك = ينط كل ما يوصل الأرض)
+  holdBtn('btn-jump', function () { keys['Space'] = true; }, function () { keys['Space'] = false; });
+
+  // جري: زرار بيفضل شغال لحد ما تدوسه تاني
+  let sprintOn = false;
+  holdBtn('btn-sprint', function () {
+    sprintOn = !sprintOn;
+    keys['ShiftLeft'] = sprintOn;
+    document.getElementById('btn-sprint').classList.toggle('on', sprintOn);
+    showToast(sprintOn ? 'الجري شغال' : 'الجري وقف');
+  }, null);
+
+  // المخزن (أو مكتبة البلوكات في الوضع الإبداعي)
+  holdBtn('btn-inv', function () {
+    joyReset();
+    keys['Space'] = false;
+    swallowNextClick();
+    if (SETTINGS.mode === 'creative') togglePalette();
+    else toggleInventory();
+  }, null);
+
+  // الصناعة
+  holdBtn('btn-craft', function () {
+    joyReset();
+    swallowNextClick();
+    toggleCrafting();
+  }, null);
+
+  // الإيقاف
+  holdBtn('btn-pause', function () {
+    joyReset();
+    keys['Space'] = false;
+    swallowNextClick();
+    openPause();
+  }, null);
+
+  // الشاشة الكاملة + الوضع الأفقي
+  holdBtn('btn-landscape', function () { toggleLandscape(); }, null);
+
+  /* ===== 4) زراير "بالعرض" اللي في القوائم ===== */
+  ['menu-landscape', 'pause-landscape'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', function (e) {
+      e.stopPropagation();               // ما تبدأش اللعب من زرار الشاشة الكاملة
+      toggleLandscape();
+    });
+  });
+
+  /* ===== 5) إغلاق الشاشات (على الموبايل مفيش Esc) ===== */
+  const closers = document.querySelectorAll('.panel-close');
+  for (let i = 0; i < closers.length; i++) {
+    closers[i].addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      closePanelByName(this.getAttribute('data-close'));
+    });
+  }
+
+  // الضغط على الخلفية بره الشاشة يقفلها (pointerdown عشان ما يتلخبطش مع كليك الفتح)
+  ['inventory', 'crafting', 'furnace', 'chest', 'palette'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target === el) closePanelByName(id);
+    });
+  });
+}
+
+// نقفل أي شاشة بالاسم (بنستخدمها في زرار × وفي الضغط على الخلفية)
+function closePanelByName(name) {
+  if (name === 'inventory') toggleInventory(false);
+  else if (name === 'crafting') toggleCrafting(false);
+  else if (name === 'furnace') toggleFurnace(false);
+  else if (name === 'chest') closeChest();
+  else if (name === 'palette') togglePalette(false);
+  else if (name === 'settings-panel') closeSettings();
 }
 
 /* ---------- 11) الحفظ والتحميل (خانات متعددة) ---------- */
@@ -5899,7 +6301,8 @@ function wireUI() {
   const st = document.getElementById('settings');
   if (st) st.addEventListener('click', function (e) { e.stopPropagation(); });
   const bc = document.getElementById('btn-craft');
-  if (bc) bc.addEventListener('click', function (e) { e.preventDefault(); toggleCrafting(); });
+  // على الموبايل الزرار بيتظبط في setupTouchControls (pointerdown) — منعاً لفتح وقفل مرتين
+  if (bc && !touchMode) bc.addEventListener('click', function (e) { e.preventDefault(); toggleCrafting(); });
 }
 
 function setupSettings() {
@@ -5929,6 +6332,18 @@ function showFirstHint() {
   if (seen) return;
   const el = document.getElementById('first-hint');
   if (!el) return;
+
+  // على الموبايل نكتب طريقة اللعب باللمس بدل أزرار الكيبورد
+  if (touchMode) {
+    const ul = el.querySelector('ul');
+    if (ul) ul.innerHTML =
+      '<li><span class="k">العصا تحت الشمال</span> — المشي · زرار <span class="k">جري</span> يزود السرعة</li>' +
+      '<li><span class="k">اسحب على الشاشة</span> — تلف الكاميرا · <span class="k">نطة</span> تنط</li>' +
+      '<li><span class="k">كسر</span> تكسر بلوك أو تضرب وحش · <span class="k">بناء</span> تبني</li>' +
+      '<li><span class="k">مخزن</span> و <span class="k">صناعة</span> فوق على اليمين · <span class="k">☰</span> إيقاف</li>' +
+      '<li>الشريط اللي فوق تختار منه البلوك · <span class="k">⤢</span> شاشة كاملة بالعرض</li>' +
+      '<li>الشعلة بتضوي الكهوف · بالليل الزومبي بيطلع — خلي بالك</li>';
+  }
   el.classList.remove('hidden');
   const btn = document.getElementById('hint-ok');
   if (btn) btn.addEventListener('click', function () {
@@ -5993,7 +6408,11 @@ function renderChest() {
       cell.appendChild(cnt);
       cell.title = itemName(st.id);
     }
-    cell.addEventListener('click', function (e) { clickSlot(chestSlots, i, e); });
+    cell.addEventListener('click', function (e) {
+      if (cell._skipClick) { cell._skipClick = false; return; }   // كانت ضغطة طويلة
+      clickSlot(chestSlots, i, e);
+    });
+    wireSlotTouch(cell, chestSlots, i);
     cell.addEventListener('contextmenu', function (e) { e.preventDefault(); clickSlot(chestSlots, i, e); });
     grid.appendChild(cell);
   }
@@ -6011,7 +6430,11 @@ function renderChest() {
       cell.appendChild(cnt);
       cell.title = itemName(st.id);
     }
-    cell.addEventListener('click', function (e) { clickSlot(inv, i, e); });
+    cell.addEventListener('click', function (e) {
+      if (cell._skipClick) { cell._skipClick = false; return; }   // كانت ضغطة طويلة
+      clickSlot(inv, i, e);
+    });
+    wireSlotTouch(cell, inv, i);
     cell.addEventListener('contextmenu', function (e) { e.preventDefault(); clickSlot(inv, i, e); });
     invGrid.appendChild(cell);
   }
@@ -6358,7 +6781,8 @@ function applySettings() {
   const hud = document.getElementById('hud');
   if (hud) hud.style.display = SETTINGS.hud ? 'block' : 'none';
   const pos = document.getElementById('hud-pos');
-  if (pos) pos.style.display = SETTINGS.coords ? 'inline' : 'none';
+  // على الموبايل مفيش مساحة للإحداثيات — بنسيب الـ fps بس
+  if (pos) pos.style.display = (SETTINGS.coords && !touchMode) ? 'inline' : 'none';
   if (ambientNodes) ambientNodes.gain.gain.value = 0.018 * SETTINGS.music;
   saveSettings();
 }
@@ -7042,12 +7466,19 @@ function animate() {
   updateHud(dt);
 }
 
-// لو مقاس الشاشة اتغير
-window.addEventListener('resize', function () {
-  camera.aspect = window.innerWidth / window.innerHeight;
+// لو مقاس الشاشة اتغير (أو الموبايل لف، أو شريط العنوان اتحرك)
+function syncViewport() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.setSize(w, h, false);
+}
+window.addEventListener('resize', syncViewport);
+window.addEventListener('orientationchange', function () {
+  syncViewport();
+  setTimeout(syncViewport, 250);       // بعض المتصفحات بتحدّث المقاس متأخر شوية
 });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewport);
 
 /* ---------- 13) التشغيل ---------- */
 function start() {
