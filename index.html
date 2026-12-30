@@ -22,9 +22,12 @@
 /* ---------- 1) الأساسيات ---------- */
 * { box-sizing: border-box; }
 html, body {
-  margin: 0; padding: 0; width: 100%;
+  margin: 0; padding: 0;
+  position: fixed; inset: 0;  /* الجسم ملزوق على الشاشة: مفيش سكرول ولا زحزحة ولا توسيع */
+  width: 100%; height: 100%;
   height: 100vh;              /* fallback للمتصفحات القديمة */
   height: 100dvh;             /* الطول الحقيقي للشاشة على الموبايل (شريط العنوان بيتحرك) */
+  max-width: 100vw; max-height: 100dvh;
   overflow: hidden; background: #0b0f14;
   font-family: Tahoma, "Segoe UI", Arial, sans-serif;
   color: #eaf2ff; user-select: none; -webkit-user-select: none;
@@ -32,7 +35,9 @@ html, body {
   overscroll-behavior: none;  /* مفيش سحب بيحدّث الصفحة */
   text-size-adjust: 100%; -webkit-text-size-adjust: 100%;
 }
-#game-canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+/* الكانفس بياخد مقاس الشاشة المرئية بالظبط (المتغيرات بتتظبط من JS بvisualViewport) */
+#game-canvas { position: fixed; left: 0; top: var(--vv-top, 0px); display: block;
+  width: var(--app-w, 100%); height: var(--app-h, 100%); touch-action: none; }
 
 /* ---------- 2) صندوق التعليمات ---------- */
 #help-box {
@@ -106,7 +111,8 @@ html, body {
 
 /* ---------- 3.8) أزرار اللمس وشاشة الموبايل ---------- */
 /* الطبقة اللي شايلة كل عناصر التحكم باللمس — شفافة للّمس إلا على الأزرار نفسها */
-#touch-ui { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+#touch-ui { position: fixed; left: 0; top: var(--vv-top, 0px); z-index: 30; pointer-events: none;
+  width: var(--app-w, 100vw); height: var(--app-h, 100dvh); }
 #touch-ui.hidden { display: none; }
 
 /* عصا الحركة (تحت الشمال) */
@@ -148,7 +154,8 @@ body.is-touch #hotbar {
   display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; padding: 4px;
   border-radius: 12px; direction: ltr;
 }
-body.is-touch .slot { width: auto; height: 44px; border-radius: 9px; }
+body.is-touch #hotbar { max-width: 100vw; }
+body.is-touch .slot { width: auto; min-width: 0; height: 44px; border-radius: 9px; }
 body.is-touch .slot canvas { width: 24px; height: 24px; }
 body.is-touch .slot .num { top: 0; left: 3px; font-size: 8px; }
 body.is-touch .slot .count { bottom: 1px; right: 3px; font-size: 9px; }
@@ -237,6 +244,11 @@ body.is-touch .panel-close { display: block; }
 #rotate-hint small { display: block; margin-top: 8px; font-size: 11.5px; color: #9fb3c8; }
 #rotate-hint button { margin-top: 14px; padding: 9px 22px; border-radius: 9px; font-family: inherit; font-size: 13px;
   background: rgba(127,214,255,.2); color: #eaf2ff; border: 1px solid rgba(127,214,255,.6); }
+
+/* شاشة التشخيص (?diag=1) */
+#diag { position: fixed; z-index: 90; left: 4px; bottom: 4px; background: rgba(0,0,0,.78);
+  color: #9fe8ff; font: 10px/1.5 monospace; padding: 3px 6px; border-radius: 5px;
+  direction: ltr; pointer-events: none; max-width: 96vw; white-space: normal; }
 
 /* رسالة قصيرة فوق الشاشة (التوست) */
 #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 40;
@@ -3561,6 +3573,9 @@ function isWaterAt(x, y, z) { return getBlock(Math.floor(x), Math.floor(y), Math
 
 // حركة اللاعب في الفريم
 function updatePlayer(dt) {
+  // على الموبايل: مفاتيح الحركة بتتظبط من حالة اللمس كل فريم (مفيش زرار بيفضل معلّق)
+  if (touchMode) syncTouchKeys();
+
   // نتأكد إن الجزء اللي واقف فيه اللاعب متولّد قبل الفيزياء
   getChunkData(Math.floor(player.pos.x / CHUNK), Math.floor(player.pos.z / CHUNK));
 
@@ -4228,6 +4243,8 @@ function requestLock() {
   if (touchMode) {
     overlay.classList.add('hidden');
     document.getElementById('touch-ui').classList.remove('hidden');
+    if (typeof touchReleaseAll === 'function') touchReleaseAll();   // نبدأ من غير أي حركة معلّقة
+    syncViewport();                                                // نضبط المقاس بعد ما الأزرار ظهرت
     closePause();
     played = true;
     if (!hintShown) { hintShown = true; showFirstHint(); }
@@ -4833,6 +4850,27 @@ document.addEventListener('webkitfullscreenchange', function () { setLandscapeUI
   });
 })();
 
+/* ---------- 10.45) شاشة تشخيص (?diag=1) ---------- */
+// لو فتحت الرابط بـ ?diag=1 بتظهر أرقام الشاشة الحقيقية تحت — بنستخدمها لو المقاس مش مظبوط
+function syncDiag() {
+  const el = document.getElementById('diag');
+  if (!el) return;
+  const vv = window.visualViewport || {};
+  el.textContent = 'win ' + window.innerWidth + '×' + window.innerHeight +
+    ' · vv ' + Math.round(vv.width || 0) + '×' + Math.round(vv.height || 0) +
+    ' · scale ' + (vv.scale || 1).toFixed(2) +
+    ' · top ' + Math.round(vv.offsetTop || 0) +
+    ' · dpr ' + (window.devicePixelRatio || 1).toFixed(2) +
+    ' · screen ' + screen.width + '×' + screen.height +
+    ' · ' + (touchMode ? 'لمس' : 'كمبيوتر');
+}
+if (/[?&]diag=1/.test(location.search)) {
+  const d = document.createElement('div');
+  d.id = 'diag';
+  document.body.appendChild(d);
+  setInterval(syncDiag, 800);
+}
+
 /* ---------- 10.5) أزرار اللمس ---------- */
 // كل حاجة تخص اللمس بتتظبط هنا: العصا، سحب الكاميرا، أزرار اللعب، وأزرار الشاشات
 // الأزرار بتشتغل بـ pointer events عشان تشتغل باللمس والماوس بنفس الكود
@@ -4861,6 +4899,37 @@ function wireSlotTouch(el, list, index) {
   });
 }
 
+// حالة إدخال اللمس: العصا + النطة + الجري. دي المصدر الوحيد للحركة باللمس،
+// وبتتقرأ كل فريم في updatePlayer — يعني مفيش أي طريقة إن اللاعب يمشي من غير إصبع على العصا.
+const touchInput = { stick: false, id: null, nx: 0, ny: 0, jump: false, sprint: false };
+const TOUCH_DZ = 0.24;               // المنطقة الميتة في نص العصا
+
+// بنزامن مفاتيح الحركة مع حالة اللمس (بتتنادى كل فريم)
+function syncTouchKeys() {
+  if (!touchMode) return;
+  const t = touchInput;
+  keys['KeyW'] = t.stick && t.ny < -TOUCH_DZ;
+  keys['KeyS'] = t.stick && t.ny > TOUCH_DZ;
+  keys['KeyA'] = t.stick && t.nx < -TOUCH_DZ;
+  keys['KeyD'] = t.stick && t.nx > TOUCH_DZ;
+  keys['Space'] = !!t.jump;
+  keys['ShiftLeft'] = !!t.sprint;
+}
+
+// بنفك كل حاجة: العصا ترجع النص والمفاتيح تتصفّر
+function touchReleaseAll() {
+  touchInput.stick = false;
+  touchInput.id = null;
+  touchInput.nx = touchInput.ny = 0;
+  touchInput.jump = false;
+  syncTouchKeys();
+  const k = document.getElementById('joy-knob');
+  if (k) k.style.transform = 'translate(0,0)';
+}
+
+// جهاز لمس حقيقي؟ (عشان نتجاهل أحداث الماوس اللي المتصفح بيولّدها على الموبايل)
+const isRealTouch = (('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0);
+
 function setupTouchControls() {
   if (!touchMode) return;
   // الأزرار بتظهر لما اللعب يبدأ (requestLock) — عشان ما تبانش تحت القائمة الرئيسية
@@ -4869,50 +4938,68 @@ function setupTouchControls() {
   const joy = document.getElementById('joy');
   const knob = document.getElementById('joy-knob');
   const R = 46;                       // أقصى مسافة للعصا من النص
-  const DZ = 0.26;                    // المنطقة الميتة في النص
-  let joyId = null, joyCx = 0, joyCy = 0;
+  let joyCx = 0, joyCy = 0;           // مركز العصا — بيتقري من الشاشة وقت اللمس
 
-  function joyMove(dx, dy) {
-    const len = Math.hypot(dx, dy);
-    if (len > R) { dx = dx / len * R; dy = dy / len * R; }
-    knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-    const nx = dx / R, ny = dy / R;
-    keys['KeyW'] = ny < -DZ;
-    keys['KeyS'] = ny > DZ;
-    keys['KeyA'] = nx < -DZ;
-    keys['KeyD'] = nx > DZ;
+  function joyDraw() {
+    knob.style.transform = 'translate(' + (touchInput.nx * R) + 'px,' + (touchInput.ny * R) + 'px)';
   }
 
-  function joyReset() {
-    knob.style.transform = 'translate(0,0)';
-    keys['KeyW'] = keys['KeyS'] = keys['KeyA'] = keys['KeyD'] = false;
+  // الحركة بتتحسب من مركز العصا لموضع الإصبع، ومقصوصة على دايرة نصف قطرها R
+  function joyMoveTo(x, y) {
+    let dx = x - joyCx, dy = y - joyCy;
+    const len = Math.hypot(dx, dy);
+    if (len > R) { dx = dx / len * R; dy = dy / len * R; }
+    touchInput.nx = dx / R;           // من -1 لـ 1
+    touchInput.ny = dy / R;
+    joyDraw();
+    syncTouchKeys();
+  }
+
+  function joyReset() {               // ترجع النص وتصفّر الحركة
+    touchInput.stick = false;
+    touchInput.id = null;
+    touchInput.nx = touchInput.ny = 0;
+    joyDraw();
+    syncTouchKeys();
   }
 
   joy.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && isRealTouch) return;   // على الموبايل الماوس مش بيحرك العصا
+    if (touchInput.stick) return;                            // إصبع واحد بس على العصا
     e.preventDefault();
-    initAudio();
-    joyId = e.pointerId;
-    try { joy.setPointerCapture(e.pointerId); } catch (err) {}
-    const r = joy.getBoundingClientRect();
+    const r = joy.getBoundingClientRect();                   // المركز وقت اللمس بالظبط
+    if (r.width < 2 || r.height < 2) return;
     joyCx = r.left + r.width / 2;
     joyCy = r.top + r.height / 2;
-    joyMove(e.clientX - joyCx, e.clientY - joyCy);
+    touchInput.stick = true;
+    touchInput.id = e.pointerId;
+    initAudio();
+    joyMoveTo(e.clientX, e.clientY);
+    try { joy.setPointerCapture(e.pointerId); } catch (err) {}
   });
 
   joy.addEventListener('pointermove', function (e) {
-    if (e.pointerId !== joyId) return;
+    if (!touchInput.stick || e.pointerId !== touchInput.id) return;
     e.preventDefault();
-    joyMove(e.clientX - joyCx, e.clientY - joyCy);
+    joyMoveTo(e.clientX, e.clientY);
   });
 
+  // أي طريقة يفك بيها الإصبع = العصا ترجع النص
   function joyEnd(e) {
-    if (joyId !== null && e.pointerId !== joyId) return;
-    joyId = null;
+    if (e && touchInput.id !== null && e.pointerId !== touchInput.id) return;
     joyReset();
   }
   joy.addEventListener('pointerup', joyEnd);
   joy.addEventListener('pointercancel', joyEnd);
+  joy.addEventListener('pointerleave', function (e) { if (e.pointerId === touchInput.id) joyEnd(e); });
   joy.addEventListener('lostpointercapture', joyEnd);
+
+  // شبكة أمان: أي إصبع بيتشال في أي حتة، أو الصفحة اتخفت/اتقفلت = مفيش حركة
+  window.addEventListener('pointerup', function (e) { if (e.pointerId === touchInput.id) joyEnd(e); }, true);
+  window.addEventListener('pointercancel', function (e) { if (e.pointerId === touchInput.id) joyEnd(e); }, true);
+  window.addEventListener('blur', touchReleaseAll);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) touchReleaseAll(); });
+  window.addEventListener('pagehide', touchReleaseAll);
 
   /* ===== 2) سحب على الشاشة = لف الكاميرا ===== */
   let lookId = null, lastX = 0, lastY = 0;
@@ -4995,16 +5082,30 @@ function setupTouchControls() {
     placeTimer = 0;
   }, function () { mouseRight = false; });
 
-  // نطة (مسك = ينط كل ما يوصل الأرض)
-  holdBtn('btn-jump', function () { keys['Space'] = true; }, function () { keys['Space'] = false; });
+  // نطة (مسك = ينط كل ما يوصل الأرض) — لو الإصبع اتشال في أي مكان بتتفك
+  let jumpId = null;
+  holdBtn('btn-jump', function (e) {
+    jumpId = e.pointerId;
+    touchInput.jump = true;
+    syncTouchKeys();
+  }, function () {
+    jumpId = null;
+    touchInput.jump = false;
+    syncTouchKeys();
+  });
+  window.addEventListener('pointerup', function (e) {
+    if (jumpId !== null && e.pointerId === jumpId) { jumpId = null; touchInput.jump = false; syncTouchKeys(); }
+  }, true);
+  window.addEventListener('pointercancel', function (e) {
+    if (jumpId !== null && e.pointerId === jumpId) { jumpId = null; touchInput.jump = false; syncTouchKeys(); }
+  }, true);
 
   // جري: زرار بيفضل شغال لحد ما تدوسه تاني
-  let sprintOn = false;
   holdBtn('btn-sprint', function () {
-    sprintOn = !sprintOn;
-    keys['ShiftLeft'] = sprintOn;
-    document.getElementById('btn-sprint').classList.toggle('on', sprintOn);
-    showToast(sprintOn ? 'الجري شغال' : 'الجري وقف');
+    touchInput.sprint = !touchInput.sprint;
+    syncTouchKeys();
+    document.getElementById('btn-sprint').classList.toggle('on', touchInput.sprint);
+    showToast(touchInput.sprint ? 'الجري شغال' : 'الجري وقف');
   }, null);
 
   // المخزن (أو مكتبة البلوكات في الوضع الإبداعي)
@@ -7468,17 +7569,34 @@ function animate() {
 
 // لو مقاس الشاشة اتغير (أو الموبايل لف، أو شريط العنوان اتحرك)
 function syncViewport() {
-  const w = window.innerWidth, h = window.innerHeight;
+  // المقاس الحقيقي اللي اللاعب شايفه: visualViewport لو موجود، وإلا innerWidth/Height
+  const vv = window.visualViewport;
+  const w = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
+  const h = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
+  const top = Math.round(vv ? (vv.offsetTop || 0) : 0);
+  const root = document.documentElement;
+  root.style.setProperty('--app-w', w + 'px');
+  root.style.setProperty('--app-h', h + 'px');
+  root.style.setProperty('--vv-top', top + 'px');
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(w, h, false);
+  renderer.setSize(w, h, false);     // المقاس الداخلي للرسم = اللي شايفه اللاعب بالظبط
+  if (typeof syncDiag === 'function') syncDiag();
 }
 window.addEventListener('resize', syncViewport);
 window.addEventListener('orientationchange', function () {
   syncViewport();
   setTimeout(syncViewport, 250);       // بعض المتصفحات بتحدّث المقاس متأخر شوية
+  setTimeout(syncViewport, 700);
 });
-if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewport);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncViewport);
+  window.visualViewport.addEventListener('scroll', syncViewport);
+}
+if (screen.orientation && screen.orientation.addEventListener) {
+  screen.orientation.addEventListener('change', function () { setTimeout(syncViewport, 250); });
+}
+syncViewport();
 
 /* ---------- 13) التشغيل ---------- */
 function start() {
